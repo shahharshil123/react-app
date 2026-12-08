@@ -51,8 +51,14 @@ export default function App() {
   };
 
   return (
-    <div className="app">
-      <header><h1>Project Analyzer</h1><p>Scan requirements or an Azure DevOps repo → get a plannable task list.</p></header>
+    <div className="shell">
+      <header className="topbar">
+        <div className="brand"><span className="logo">PA</span><div><h1>Project Analyzer</h1><p>Requirements &amp; bug intake → Azure DevOps tasks → code changes</p></div></div>
+        <span className={`pill ${settings.hasPat && settings.adoBaseUrl ? 'ok' : 'warnpill'}`}>
+          <i />{settings.hasPat && settings.adoBaseUrl ? `ADO connected · ${settings.adoBaseUrl.split('/').pop()}` : 'ADO not configured'}
+        </span>
+      </header>
+      <div className="page">
       <SettingsBar settings={settings} setSettings={setSettings} project={adoProject} setProject={pickProject} typedPat={typedPat} setTypedPat={setTypedPat} />
       <div className="layout">
         <aside className="card">
@@ -92,6 +98,7 @@ export default function App() {
             </>
           )}
         </main>
+      </div>
       </div>
     </div>
   );
