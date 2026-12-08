@@ -113,13 +113,8 @@ function buildTasks({ type, sources, reqs, todos, stack }) {
   else if (type === 'new') {
     tasks.push(mkTask('Set up repository, folder structure and tooling', 'DevOps', 'High', 'Standard', 'Create the repo, branching strategy, linting/formatting and a README.'));
     tasks.push(mkTask('Design database schema from requirements', 'Database', 'High', 'Standard', 'Derive entities and relations from the extracted requirements.'));
-  } else {
-    tasks.push(mkTask('Clone the repo, run it locally and document the setup steps', 'DevOps', 'High', 'Standard', 'Confirm the build and run steps work on a clean machine.'));
-    if (!has(/(^|\/)readme(\.md)?$/)) tasks.push(mkTask('Add a README (none found)', 'General', 'Medium', 'Gap analysis'));
-    if (!has(/(test|spec)\.|__tests__|\/tests?\//)) tasks.push(mkTask('Add automated tests (no tests detected)', 'Testing', 'High', 'Gap analysis'));
-    if (!has(/azure-pipelines\.ya?ml$|\.github\/workflows/)) tasks.push(mkTask('Add a CI pipeline (none detected)', 'DevOps', 'Medium', 'Gap analysis'));
-    if (!has(/(^|\/)\.gitignore$/)) tasks.push(mkTask('Add a .gitignore', 'General', 'Low', 'Gap analysis'));
   }
+  // Existing project: the repo is only context for implementation. Tasks come from new requirements (uploaded documents) and feature tickets, never from repo gap analysis.
 
   for (const s of sources.filter((s) => s.ticket)) {
     const t = s.ticket;
@@ -144,11 +139,8 @@ function buildTasks({ type, sources, reqs, todos, stack }) {
     const cat = categorize(r.text);
     tasks.push(mkTask(r.text, cat, r.priority, `${r.file}${r.heading ? ' › ' + r.heading : ''}`, `Requirement from ${base(r.file)}${r.heading ? ` (section "${r.heading}")` : ''}.`));
   }
-  for (const t of todos) {
-    tasks.push({ title: `${t.kind}: ${t.text}`.slice(0, 140), category: categorize(t.text), priority: t.kind === 'FIXME' ? 'High' : 'Low', estimate_hrs: 1, source: `${t.file}:${t.line}`, details: `Found in code at ${t.file}, line ${t.line}.\n1. Review the surrounding code\n2. Fix or remove the comment` });
-  }
 
-  if (!ticketOnly) tasks.push(mkTask('Write / update project documentation', 'General', 'Low', 'Standard'));
+  if (type === 'new' && !ticketOnly) tasks.push(mkTask('Write / update project documentation', 'General', 'Low', 'Standard'));
   if (type === 'new' && !ticketOnly) tasks.push(mkTask('Set up CI/CD and a first deployment', 'DevOps', 'Medium', 'Standard'));
   const order = { High: 0, Medium: 1, Low: 2 };
   return tasks.sort((a, b) => order[a.priority] - order[b.priority]);
@@ -158,7 +150,7 @@ const esc = (s) => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 export function analyze({ name, type, repoUrl, sources, warnings }) {
   const stack = detectStack(sources);
-  const reqs = extractRequirements(sources);
+  const reqs = extractRequirements(sources.filter((s) => s.origin !== 'azure-repo'));
   const todos = type === 'existing' ? scanTodos(sources) : [];
   const all = buildTasks({ type, sources, reqs, todos, stack });
   const bugCount = all.filter((t) => t.kind === 'bug').length;
