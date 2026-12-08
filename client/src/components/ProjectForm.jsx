@@ -69,8 +69,7 @@ export default function ProjectForm({ onScan, busy }) {
       <DropZone files={files} onChange={setFiles} />
       <label>
         Paste ADO bug / Helix ticket / Azure links <small>(one per line)</small>
-        <textarea rows={3} value={linkText} onChange={(e) => setLinkText(e.target.value)} placeholder={"https://dev.azure.com/Org/Project/_workitems/edit/16526
-https://tenant-smartit.onbmc.com/smartit/app/#/incidentPV/AGG..."} />
+        <textarea rows={3} value={linkText} onChange={(e) => setLinkText(e.target.value)} placeholder={"https://dev.azure.com/Org/Project/_workitems/edit/16526 https://tenant-smartit.onbmc.com/smartit/app/#/incidentPV/AGG..."} />
       </label>
       {type === 'new' && links.some((l) => !/\.onbmc\.com/i.test(l)) && (
         <label>
