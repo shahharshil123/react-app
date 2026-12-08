@@ -7,8 +7,7 @@ export default function ProjectForm({ onScan, busy, hasPat, adoProject }) {
   const [type, setType] = useState('new');
   const [repoUrl, setRepoUrl] = useState('');
   const [manual, setManual] = useState(false);
-  const [pat, setPat] = useState('');
-  const [files, setFiles] = useState([]);
+    const [files, setFiles] = useState([]);
   const [linkText, setLinkText] = useState('');
   const [helix, setHelix] = useState({ user: '', pass: '', rest: '', token: '' });
   const [error, setError] = useState('');
@@ -21,15 +20,15 @@ export default function ProjectForm({ onScan, busy, hasPat, adoProject }) {
     e.preventDefault();
     setError('');
     if (!name.trim()) return setError('Please enter a project name.');
-    if (type === 'existing' && (!repoUrl.trim() || (!pat.trim() && !hasPat))) return setError('Existing project needs an Azure repo link and a PAT.');
+    if (type === 'existing' && !repoUrl.trim()) return setError('Select a repository (or enter its URL).');
+    if (!hasPat && (type === 'existing' || hasAdoTicket)) return setError('Save your Azure PAT at the top of the page first.');
     if (type === 'new' && !files.length && !links.length) return setError('Upload requirement files or paste at least one link.');
     if (hasHelix && !helix.token && (!helix.user || !helix.pass)) return setError('Enter your Helix username and password to read Helix tickets.');
-    if (hasAdoTicket && !pat.trim() && !hasPat) return setError('Enter an Azure PAT (Work Items: Read) to read ADO tickets.');
     const fd = new FormData();
     fd.append('name', name);
     fd.append('projectType', type);
     fd.append('repoUrl', type === 'existing' ? repoUrl : '');
-    fd.append('pat', pat);
+    fd.append('pat', ''); // the server uses the saved PAT
     fd.append('links', JSON.stringify(links));
     fd.append('helixUser', helix.user);
     fd.append('helixPass', helix.pass);
@@ -67,10 +66,6 @@ export default function ProjectForm({ onScan, busy, hasPat, adoProject }) {
               <small><button type="button" className="link" onClick={() => setManual(true)}>Enter a repo URL manually</button></small>
             </>
           )}
-          <label>
-            Personal Access Token (PAT) <small>{hasPat ? '— leave blank to use the saved PAT' : '— needs Code (Read) scope; not stored here (use Save as default at the top)'}</small>
-            <input type="password" value={pat} onChange={(e) => setPat(e.target.value)} autoComplete="off" />
-          </label>
         </>
       ) : (
         <p className="hint">Upload the requirement files below (docs, specs, user stories).</p>
@@ -82,12 +77,6 @@ export default function ProjectForm({ onScan, busy, hasPat, adoProject }) {
         Paste ADO bug / Helix ticket / Azure links <small>(one per line)</small>
         <textarea rows={3} value={linkText} onChange={(e) => setLinkText(e.target.value)} placeholder={"https://dev.azure.com/Org/Project/_workitems/edit/16526 https://tenant-smartit.onbmc.com/smartit/app/#/incidentPV/AGG..."} />
       </label>
-      {type === 'new' && links.some((l) => !/\.onbmc\.com/i.test(l)) && (
-        <label>
-          PAT for Azure links <small>(optional)</small>
-          <input type="password" value={pat} onChange={(e) => setPat(e.target.value)} autoComplete="off" />
-        </label>
-      )}
 
       {hasHelix && (
         <fieldset className="col">
