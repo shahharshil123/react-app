@@ -12,3 +12,9 @@ export const patchTask = (id, body) =>
   fetch(`/api/tasks/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(json);
 export const bulkPlan = (ids, planned_date) =>
   fetch('/api/tasks/bulk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids, planned_date }) }).then(json);
+
+const post = (url, body) =>
+  fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(json);
+export const adoUpdate = (id, body) => post(`/api/ado/tasks/${id}/update`, body);
+export const adoPipelines = (id, pat) => post(`/api/ado/tasks/${id}/pipelines`, { pat });
+export const adoCommit = (id, form) => fetch(`/api/ado/tasks/${id}/commit`, { method: 'POST', body: form }).then(json);

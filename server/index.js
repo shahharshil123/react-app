@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import mammoth from 'mammoth';
 import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 import db from './db.js';
+import { adoRoutes } from './ado-write.js';
 import { analyze } from './analyzer.js';
 import { fetchAzureRepo, fetchLink } from './azure.js';
 import { parseWorkItemUrl, parseHelixUrl, fetchWorkItem, fetchHelix, ticketToText } from './tickets.js';
@@ -83,8 +84,8 @@ app.post('/api/scan', upload.array('files'), async (req, res) => {
         .run(name.trim(), projectType, repoUrl?.trim() || null, result.summary).lastInsertRowid;
       const si = db.prepare('INSERT INTO sources (project_id,kind,name,size) VALUES (?,?,?,?)');
       dbSources.forEach((s) => si.run(pid, s.kind, s.name, s.size));
-      const ti = db.prepare('INSERT INTO tasks (project_id,title,details,category,priority,estimate_hrs,source) VALUES (?,?,?,?,?,?,?)');
-      result.tasks.forEach((t) => ti.run(pid, t.title, t.details, t.category, t.priority, t.estimate_hrs, t.source));
+      const ti = db.prepare('INSERT INTO tasks (project_id,title,details,category,priority,estimate_hrs,source,meta) VALUES (?,?,?,?,?,?,?,?)');
+      result.tasks.forEach((t) => ti.run(pid, t.title, t.details, t.category, t.priority, t.estimate_hrs, t.source, t.meta ? JSON.stringify(t.meta) : null));
       return pid;
     });
     const pid = Number(tx());
@@ -140,6 +141,8 @@ app.get('/api/projects/:id/md/:file', (req, res) => {
   if (!fs.existsSync(fp)) return res.status(404).end();
   res.type('text/markdown').send(fs.readFileSync(fp, 'utf8'));
 });
+
+app.use('/api/ado', adoRoutes(upload));
 
 // Serve the built client in production
 const dist = path.join(__dirname, '..', 'client', 'dist');

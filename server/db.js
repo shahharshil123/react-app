@@ -43,4 +43,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 CREATE INDEX IF NOT EXISTS idx_tasks_project ON tasks(project_id);
 `);
 
+const cols = db.prepare('PRAGMA table_info(tasks)').all().map((c) => c.name);
+if (!cols.includes('meta')) db.exec('ALTER TABLE tasks ADD COLUMN meta TEXT');
+
 export default db;

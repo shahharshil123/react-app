@@ -134,6 +134,7 @@ function buildTasks({ type, sources, reqs, todos, stack }) {
     tasks.push({
       title: `[${t.system} ${t.key}] ${t.title}`.slice(0, 140), category: cat, priority, estimate_hrs: isBug ? 3 : 5,
       source: `${t.system} ${t.type} ${t.key}${t.url ? ' — ' + t.url : ''}`,
+      meta: { system: t.system, key: t.key, org: t.org, project: t.project, url: t.url, title: t.title, createdBy: t.createdBy, createdByEmail: t.createdByEmail },
       details: `${t.type} · ${t.state}${t.assignedTo ? ' · ' + t.assignedTo : ''}\n\n${body || '(no description)'}\n\nSteps:\n${steps.map((x, i) => `${i + 1}. ${x}`).join('\n')}`,
     });
   }

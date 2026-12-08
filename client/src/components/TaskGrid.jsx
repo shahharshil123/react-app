@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useState } from 'react';
+import FinishPanel from './FinishPanel.jsx';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -60,7 +61,7 @@ export default function TaskGrid({ tasks, onTogglePlan, onToggleDone, onBulk, da
                   <td>{t.planned_date || '—'}</td>
                   <td className="src" title={t.source}>{t.source}</td>
                 </tr>
-                {open === t.id && <tr className="details"><td colSpan={9}><pre>{t.details}</pre></td></tr>}
+                {open === t.id && <tr className="details"><td colSpan={9}><pre>{t.details}</pre>{t.meta && JSON.parse(t.meta).system === 'ADO' && <FinishPanel task={t} />}</td></tr>}
               </Fragment>
             ))}
             {!visible.length && <tr><td colSpan={9} className="empty">No tasks match.</td></tr>}

@@ -5,7 +5,7 @@ export const stripHtml = (h = '') =>
     .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
     .replace(/\n{3,}/g, '\n\n').trim();
 
-const basic = (pat) => ({ Authorization: 'Basic ' + Buffer.from(':' + pat).toString('base64') });
+export const basic = (pat) => ({ Authorization: 'Basic ' + Buffer.from(':' + pat).toString('base64') });
 
 // ---------- Azure DevOps ----------
 export function parseWorkItemUrl(url) {
@@ -36,7 +36,8 @@ export async function fetchWorkItem(url, pat) {
   } catch { /* comments are optional */ }
   const who = (v) => (v && typeof v === 'object' ? v.displayName : v) || '';
   return {
-    system: 'ADO', key: String(info.id), url,
+    system: 'ADO', key: String(info.id), url, org: info.org, project: info.project,
+    createdBy: who(f['System.CreatedBy']), createdByEmail: (f['System.CreatedBy'] && f['System.CreatedBy'].uniqueName) || '',
     type: f['System.WorkItemType'] || 'Work item',
     title: f['System.Title'] || `Work item ${info.id}`,
     state: f['System.State'] || '',
