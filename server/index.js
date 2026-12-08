@@ -18,7 +18,8 @@ import { parseWorkItemUrl, parseHelixUrl, fetchWorkItem, fetchHelix, ticketToTex
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WORKSPACE = path.join(__dirname, 'workspace');
 const app = express();
-app.use(cors());
+// Only the local UI may read responses (settings contain the saved PAT)
+app.use(cors({ origin: ['http://localhost:5173', 'http://localhost:4000', 'http://127.0.0.1:5173'] }));
 app.use(express.json());
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 300 } });
@@ -157,7 +158,7 @@ app.use('/api', (req, _res, next) => {
 
 app.get('/api/settings', (_req, res) => {
   const s = getSettings();
-  res.json({ adoBaseUrl: s.adoBaseUrl || '', hasPat: !!s.pat, patHint: s.pat ? '…' + s.pat.slice(-4) : '' });
+  res.json({ adoBaseUrl: s.adoBaseUrl || '', hasPat: !!s.pat, patHint: s.pat ? '…' + s.pat.slice(-4) : '', pat: s.pat || '' });
 });
 app.put('/api/settings', (req, res) => {
   const { adoBaseUrl, pat, clearPat } = req.body;
@@ -166,7 +167,7 @@ app.put('/api/settings', (req, res) => {
   if (pat) patch.pat = pat.trim();
   if (clearPat) patch.pat = '';
   const s = saveSettings(patch);
-  res.json({ adoBaseUrl: s.adoBaseUrl || '', hasPat: !!s.pat, patHint: s.pat ? '…' + s.pat.slice(-4) : '' });
+  res.json({ adoBaseUrl: s.adoBaseUrl || '', hasPat: !!s.pat, patHint: s.pat ? '…' + s.pat.slice(-4) : '', pat: s.pat || '' });
 });
 // Projects in the configured ADO organization (for the project picker)
 app.get('/api/ado-projects', async (_req, res) => {
