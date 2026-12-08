@@ -94,8 +94,13 @@ export default function App() {
                 </p>
               </div>
               <BugList shared={shared} bugs={current.tasks.filter((t) => t.kind === 'bug')} />
-              <AdoSync projectId={current.project.id} shared={shared} onChanged={() => open(current.project.id)} />
-              <TaskGrid shared={shared} tasks={current.tasks.filter((t) => t.kind !== 'bug')} date={date} setDate={setDate} onTogglePlan={togglePlan} onToggleDone={toggleDone} onBulk={bulk} />
+              {/* ADO sync + task grid only appear for new requirements; bug-only scans just show the Bugs panel */}
+              {current.tasks.some((t) => t.kind !== 'bug') && (
+                <>
+                  <AdoSync projectId={current.project.id} shared={shared} onChanged={() => open(current.project.id)} />
+                  <TaskGrid shared={shared} tasks={current.tasks.filter((t) => t.kind !== 'bug')} date={date} setDate={setDate} onTogglePlan={togglePlan} onToggleDone={toggleDone} onBulk={bulk} />
+                </>
+              )}
             </>
           )}
         </main>
