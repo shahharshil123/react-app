@@ -73,7 +73,7 @@ export default function FinishPanel({ task }) {
 
       <h4>2. Update the ADO bug</h4>
       <div className="fields">
-        <label>Assigned to <input value={f.assignedTo} onChange={(e) => setF({ ...f, assignedTo: e.target.value })} /></label>
+        <label>Assigned to <small>(bug creator{m.createdBy ? `: ${m.createdBy}` : ''})</small> <input value={f.assignedTo} onChange={(e) => setF({ ...f, assignedTo: e.target.value })} /></label>
         <label>State <input list="states" value={f.state} onChange={(e) => setF({ ...f, state: e.target.value })} />
           <datalist id="states"><option>Active</option><option>Resolved</option><option>Reopen</option><option>Closed</option></datalist></label>
         <label>Management status <input list="mstat" value={f.managementStatus} onChange={(e) => setF({ ...f, managementStatus: e.target.value })} />

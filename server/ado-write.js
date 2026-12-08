@@ -44,7 +44,9 @@ export function adoRoutes(upload) {
     if (!pat) throw new Error('PAT is required (Work Items: Read & Write).');
     const ops = [];
     const add = (path, value) => ops.push({ op: 'add', path: `/fields/${path}`, value });
-    if (assignedTo) add('System.AssignedTo', assignedTo);
+    // Default: hand the bug back to the person who created it
+    const assignee = assignedTo || m.createdByEmail || m.createdBy;
+    if (assignee) add('System.AssignedTo', assignee);
     if (state) add('System.State', state);
     if (managementStatus || eta) {
       const f = await resolveFields(m.org, m.project, pat, [managementStatus && 'Management Status', eta && 'ETA'].filter(Boolean));
