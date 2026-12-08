@@ -49,3 +49,4 @@ table.grid { width:100%; border-collapse:collapse; }
 .row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
 .filerow{display:flex;gap:8px}.filerow input{flex:1}.out{background:#0f172a;color:#d1e0ff;padding:10px;border-radius:8px;overflow:auto;max-height:260px;font-size:12px}
 table.mini{font-size:13px}
+.bug{padding:6px 0;border-top:1px solid var(--line)}.bug pre{white-space:pre-wrap;font:inherit;background:#fafbfc;padding:10px;border-radius:8px}

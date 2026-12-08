@@ -84,8 +84,8 @@ app.post('/api/scan', upload.array('files'), async (req, res) => {
         .run(name.trim(), projectType, repoUrl?.trim() || null, result.summary).lastInsertRowid;
       const si = db.prepare('INSERT INTO sources (project_id,kind,name,size) VALUES (?,?,?,?)');
       dbSources.forEach((s) => si.run(pid, s.kind, s.name, s.size));
-      const ti = db.prepare('INSERT INTO tasks (project_id,title,details,category,priority,estimate_hrs,source,meta) VALUES (?,?,?,?,?,?,?,?)');
-      result.tasks.forEach((t) => ti.run(pid, t.title, t.details, t.category, t.priority, t.estimate_hrs, t.source, t.meta ? JSON.stringify(t.meta) : null));
+      const ti = db.prepare('INSERT INTO tasks (project_id,title,details,category,priority,estimate_hrs,source,meta,kind) VALUES (?,?,?,?,?,?,?,?,?)');
+      result.tasks.forEach((t) => ti.run(pid, t.title, t.details, t.category, t.priority, t.estimate_hrs, t.source, t.meta ? JSON.stringify(t.meta) : null, t.kind || 'task'));
       return pid;
     });
     const pid = Number(tx());

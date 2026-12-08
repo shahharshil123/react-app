@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import ProjectForm from './components/ProjectForm.jsx';
 import TaskGrid from './components/TaskGrid.jsx';
+import BugList from './components/BugList.jsx';
 import * as api from './api.js';
 
 export default function App() {
@@ -72,7 +73,8 @@ export default function App() {
                   <small> (also saved in server/workspace/)</small>
                 </p>
               </div>
-              <TaskGrid tasks={current.tasks} date={date} setDate={setDate} onTogglePlan={togglePlan} onToggleDone={toggleDone} onBulk={bulk} />
+              <BugList bugs={current.tasks.filter((t) => t.kind === 'bug')} />
+              <TaskGrid tasks={current.tasks.filter((t) => t.kind !== 'bug')} date={date} setDate={setDate} onTogglePlan={togglePlan} onToggleDone={toggleDone} onBulk={bulk} />
             </>
           )}
         </main>

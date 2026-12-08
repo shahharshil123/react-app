@@ -46,4 +46,6 @@ CREATE INDEX IF NOT EXISTS idx_tasks_project ON tasks(project_id);
 const cols = db.prepare('PRAGMA table_info(tasks)').all().map((c) => c.name);
 if (!cols.includes('meta')) db.exec('ALTER TABLE tasks ADD COLUMN meta TEXT');
 
+if (!cols.includes('kind')) db.exec("ALTER TABLE tasks ADD COLUMN kind TEXT NOT NULL DEFAULT 'task'");
+
 export default db;

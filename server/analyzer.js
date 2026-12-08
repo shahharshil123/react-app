@@ -132,6 +132,7 @@ function buildTasks({ type, sources, reqs, todos, stack }) {
       ? ['Reproduce the issue using the steps above', 'Find the root cause', 'Implement the fix', 'Add/adjust a regression test', 'Verify in test environment and update the ticket']
       : ['Clarify scope and acceptance criteria with the requester', 'Implement the change', 'Test against acceptance criteria', 'Update the ticket'];
     tasks.push({
+      kind: isBug ? 'bug' : 'task',
       title: `[${t.system} ${t.key}] ${t.title}`.slice(0, 140), category: cat, priority, estimate_hrs: isBug ? 3 : 5,
       source: `${t.system} ${t.type} ${t.key}${t.url ? ' — ' + t.url : ''}`,
       meta: { system: t.system, key: t.key, org: t.org, project: t.project, url: t.url, title: t.title, createdBy: t.createdBy, createdByEmail: t.createdByEmail },
@@ -159,7 +160,10 @@ export function analyze({ name, type, repoUrl, sources, warnings }) {
   const stack = detectStack(sources);
   const reqs = extractRequirements(sources);
   const todos = type === 'existing' ? scanTodos(sources) : [];
-  const tasks = buildTasks({ type, sources, reqs, todos, stack });
+  const all = buildTasks({ type, sources, reqs, todos, stack });
+  const bugCount = all.filter((t) => t.kind === 'bug').length;
+  const tasks = all.filter((t) => t.kind !== 'bug'); // bugs are tracked separately, not as tasks
+  const allForDb = all;
 
   const byExt = {};
   for (const s of sources) byExt[ext(s.name) || '(none)'] = (byExt[ext(s.name) || '(none)'] || 0) + 1;
@@ -177,6 +181,7 @@ ${repoUrl ? `- **Repository:** ${repoUrl}\n` : ''}- **Files scanned:** ${sources
 - **Detected stack:** ${stack.length ? stack.join(', ') : 'not detected'}
 - **Requirements extracted:** ${reqs.length}
 ${type === 'existing' ? `- **TODO/FIXME markers:** ${todos.length}\n` : ''}- **Tasks generated:** ${tasks.length}
+- **Bugs/incidents (no tasks created):** ${bugCount}
 
 ## File inventory
 ${inventory || '_none_'}
@@ -205,6 +210,6 @@ ${tasks.map((t, i) => `| ${i + 1} | ${t.priority} | ${t.category} | ${esc(t.titl
 ## Details
 ${tasks.map((t, i) => `### ${i + 1}. ${esc(t.title)}\n${t.details}\n`).join('\n')}`;
 
-  const summary = `${sources.length} files · ${stack.join(', ') || 'stack unknown'} · ${reqs.length} requirements · ${tasks.length} tasks`;
-  return { tasks, analysisMd, tasksMd, summary };
+  const summary = `${sources.length} files · ${stack.join(', ') || 'stack unknown'} · ${reqs.length} requirements · ${tasks.length} tasks${bugCount ? ` · ${bugCount} bug(s)` : ''}`;
+  return { tasks: allForDb, analysisMd, tasksMd, summary };
 }
