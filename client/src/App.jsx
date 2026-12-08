@@ -12,6 +12,7 @@ export default function App() {
   const [projects, setProjects] = useState([]);
   const [current, setCurrent] = useState(null); // {project, tasks, sources}
   const [selectedBug, setSelectedBug] = useState(null);
+  const [fixes, setFixes] = useState({}); // bugId -> { changes, branch } pushed by Implement fix
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [warnings, setWarnings] = useState([]);
@@ -104,8 +105,8 @@ export default function App() {
                 const m = bug?.meta ? JSON.parse(bug.meta) : {};
                 return bug && m.system === 'ADO' && (
                   <>
-                    <div className="card panelcard"><CodePanel key={`fix-${bug.id}`} task={bug} shared={shared} isBug /></div>
-                    <div className="card panelcard"><FinishPanel key={`close-${bug.id}`} task={bug} defaultPat={shared.pat} /></div>
+                    <div className="card panelcard"><CodePanel key={`fix-${bug.id}`} task={bug} shared={shared} isBug onApplied={(fx) => setFixes((p) => ({ ...p, [bug.id]: fx }))} /></div>
+                    <div className="card panelcard"><FinishPanel key={`close-${bug.id}-${fixes[bug.id]?.branch || ''}`} task={bug} shared={shared} fix={fixes[bug.id]} /></div>
                   </>
                 );
               })()}

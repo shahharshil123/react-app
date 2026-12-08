@@ -4,7 +4,7 @@ import RepoPicker from './RepoPicker.jsx';
 
 // Implement one task in a repo (Azure repo or local path):
 // propose -> review -> push to a branch -> update the ADO task.
-export default function CodePanel({ task, shared, isBug = false }) {
+export default function CodePanel({ task, shared, isBug = false, onApplied }) {
   const { pat, adoUrl, project, hasPat } = shared;
   const [repoType, setRepoType] = useState('azure');
   const [repoUrl, setRepoUrl] = useState('');
@@ -22,9 +22,13 @@ export default function CodePanel({ task, shared, isBug = false }) {
   const run = async (name, fn) => { setBusy(name); setErr(''); try { await fn(); } catch (e) { setErr(e.message); } setBusy(''); };
 
   const propose = () => run('p', async () => { setOut(null); setOk(false); setProposal(await api.codePropose(task.id, { repo, pat, instructions })); });
-  const apply = (dryRun) => run('a', async () => setOut(await api.codeApply(task.id, {
+  const apply = (dryRun) => run('a', async () => {
+    const r = await api.codeApply(task.id, {
     repo, pat, branch, baseBranch, changes: proposal.changes, adoProjectUrl: isBug ? '' : adoUrl, newState: isBug ? '' : newState, dryRun,
-  })));
+    });
+    setOut(r);
+    if (!dryRun && r.ok && onApplied) onApplied({ changes: proposal.changes, branch }); // lets the Update ADO bug card promote these files
+  });
 
   return (
     <div className="finish">
