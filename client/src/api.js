@@ -28,3 +28,6 @@ export const getSettings = () => fetch('/api/settings').then(json);
 export const saveSettings = (body) =>
   fetch('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(json);
 export const adoProjects = () => fetch('/api/ado-projects').then(json);
+
+export const adoRepos = (project) => fetch(`/api/ado-repos?project=${encodeURIComponent(project)}`).then(json);
+export const adoBranches = (project, repoId) => fetch(`/api/ado-branches?project=${encodeURIComponent(project)}&repoId=${encodeURIComponent(repoId)}`).then(json);

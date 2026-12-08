@@ -19,6 +19,7 @@ export default function App() {
   const pickProject = (v) => { setAdoProject(v); localStorage.setItem('adoProject', v); };
   // '__saved__' tells the server to use the stored PAT
   const shared = {
+    project: adoProject, hasPat: settings.hasPat,
     pat: typedPat || (settings.hasPat ? '__saved__' : ''),
     adoUrl: settings.adoBaseUrl && adoProject ? `${settings.adoBaseUrl}/${adoProject}` : '',
   };
@@ -76,7 +77,7 @@ export default function App() {
         </aside>
 
         <main>
-          <ProjectForm onScan={scan} busy={busy} hasPat={settings.hasPat} />
+          <ProjectForm onScan={scan} busy={busy} hasPat={settings.hasPat} adoProject={adoProject} />
           {error && <div className="error">{error}</div>}
           {warnings.length > 0 && <div className="warn">{warnings.map((w, i) => <div key={i}>⚠ {w}</div>)}</div>}
 

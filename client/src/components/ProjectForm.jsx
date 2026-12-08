@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import DropZone from './DropZone.jsx';
+import RepoPicker from './RepoPicker.jsx';
 
-export default function ProjectForm({ onScan, busy, hasPat }) {
+export default function ProjectForm({ onScan, busy, hasPat, adoProject }) {
   const [name, setName] = useState('');
   const [type, setType] = useState('new');
   const [repoUrl, setRepoUrl] = useState('');
+  const [manual, setManual] = useState(false);
   const [pat, setPat] = useState('');
   const [files, setFiles] = useState([]);
   const [linkText, setLinkText] = useState('');
@@ -53,10 +55,18 @@ export default function ProjectForm({ onScan, busy, hasPat }) {
 
       {type === 'existing' ? (
         <>
-          <label>
-            Azure DevOps repo link
-            <input value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} placeholder="https://dev.azure.com/org/project/_git/repo" />
-          </label>
+          {manual ? (
+            <label>
+              Azure DevOps repo link <small>(<button type="button" className="link" onClick={() => setManual(false)}>pick from project instead</button>)</small>
+              <input value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} placeholder="https://dev.azure.com/org/project/_git/repo" />
+            </label>
+          ) : (
+            <>
+              <RepoPicker project={adoProject} hasPat={hasPat}
+                onChange={({ url, branch }) => setRepoUrl(url ? `${url}${branch ? `?version=GB${encodeURIComponent(branch)}` : ''}` : '')} />
+              <small><button type="button" className="link" onClick={() => setManual(true)}>Enter a repo URL manually</button></small>
+            </>
+          )}
           <label>
             Personal Access Token (PAT) <small>{hasPat ? '— leave blank to use the saved PAT' : '— needs Code (Read) scope; not stored here (use Save as default at the top)'}</small>
             <input type="password" value={pat} onChange={(e) => setPat(e.target.value)} autoComplete="off" />

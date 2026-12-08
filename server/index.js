@@ -180,6 +180,31 @@ app.get('/api/ado-projects', async (_req, res) => {
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
 
+// Repos of an ADO project (with default branch) and the branches of a repo — uses the saved base URL + PAT
+const stored = (res) => {
+  const s = getSettings();
+  if (!s.adoBaseUrl || !s.pat) { res.status(400).json({ error: 'Save the ADO base URL and PAT first.' }); return null; }
+  return s;
+};
+app.get('/api/ado-repos', async (req, res) => {
+  try {
+    const s = stored(res); if (!s) return;
+    const r = await fetch(`${s.adoBaseUrl}/${encodeURIComponent(req.query.project)}/_apis/git/repositories?api-version=7.1`, { headers: basic(s.pat) });
+    if (!r.ok) return res.status(400).json({ error: `Azure DevOps returned ${r.status} while listing repos.` });
+    res.json({ repos: ((await r.json()).value || []).filter((x) => !x.isDisabled)
+      .map((x) => ({ id: x.id, name: x.name, url: x.webUrl, defaultBranch: (x.defaultBranch || '').replace('refs/heads/', '') }))
+      .sort((a, b) => a.name.localeCompare(b.name)) });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+app.get('/api/ado-branches', async (req, res) => {
+  try {
+    const s = stored(res); if (!s) return;
+    const r = await fetch(`${s.adoBaseUrl}/${encodeURIComponent(req.query.project)}/_apis/git/repositories/${encodeURIComponent(req.query.repoId)}/refs?filter=heads/&api-version=7.1`, { headers: basic(s.pat) });
+    if (!r.ok) return res.status(400).json({ error: `Azure DevOps returned ${r.status} while listing branches.` });
+    res.json({ branches: ((await r.json()).value || []).map((x) => x.name.replace('refs/heads/', '')).sort() });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+
 app.use('/api/ado', adoRoutes(upload));
 app.use('/api', taskRoutes());
 

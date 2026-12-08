@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import * as api from '../api.js';
+import RepoPicker from './RepoPicker.jsx';
 
 // Implement one task in a repo (Azure repo or local path):
 // propose -> review -> push to a branch -> update the ADO task.
 export default function CodePanel({ task, shared }) {
-  const { pat, adoUrl } = shared;
+  const { pat, adoUrl, project, hasPat } = shared;
   const [repoType, setRepoType] = useState('azure');
   const [repoUrl, setRepoUrl] = useState('');
   const [localPath, setLocalPath] = useState('');
@@ -34,7 +35,10 @@ export default function CodePanel({ task, shared }) {
         <label className="radio"><input type="radio" checked={repoType === 'local'} onChange={() => setRepoType('local')} /> Local path</label>
       </fieldset>
       {repoType === 'azure'
-        ? <label>Azure repo URL <input value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} placeholder="https://dev.azure.com/Org/Project/_git/Repo" /></label>
+        ? (<>
+            <RepoPicker project={project} hasPat={hasPat} onChange={({ url, branch }) => { setRepoUrl(url); if (branch) setBaseBranch(branch); }} />
+            {!project && <label>Azure repo URL <input value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} placeholder="https://dev.azure.com/Org/Project/_git/Repo" /></label>}
+          </>)
         : <label>Local repo path <input value={localPath} onChange={(e) => setLocalPath(e.target.value)} placeholder="D:\code\my-repo" /></label>}
       <div className="fields">
         <label>Base branch <input value={baseBranch} onChange={(e) => setBaseBranch(e.target.value)} /></label>
