@@ -3,7 +3,6 @@ import DropZone from './DropZone.jsx';
 import RepoPicker from './RepoPicker.jsx';
 
 export default function ProjectForm({ onScan, busy, hasPat, adoProject }) {
-  const [name, setName] = useState('');
   const [type, setType] = useState('new');
   const [repoUrl, setRepoUrl] = useState('');
   const [manual, setManual] = useState(false);
@@ -19,13 +18,12 @@ export default function ProjectForm({ onScan, busy, hasPat, adoProject }) {
   const submit = (e) => {
     e.preventDefault();
     setError('');
-    if (!name.trim()) return setError('Please enter a project name.');
     if (type === 'existing' && !repoUrl.trim()) return setError('Select a repository (or enter its URL).');
     if (!hasPat && (type === 'existing' || hasAdoTicket)) return setError('Save your Azure PAT at the top of the page first.');
     if (type === 'new' && !files.length && !links.length) return setError('Upload requirement files or paste at least one link.');
     if (hasHelix && !helix.token && (!helix.user || !helix.pass)) return setError('Enter your Helix username and password to read Helix tickets.');
     const fd = new FormData();
-    fd.append('name', name);
+    fd.append('name', ''); // the server derives a name from the repo / ticket / file
     fd.append('projectType', type);
     fd.append('repoUrl', type === 'existing' ? repoUrl : '');
     fd.append('pat', ''); // the server uses the saved PAT
@@ -41,10 +39,6 @@ export default function ProjectForm({ onScan, busy, hasPat, adoProject }) {
   return (
     <form className="card" onSubmit={submit}>
       <h2>1. Project</h2>
-      <label>
-        Project name
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Customer Portal" />
-      </label>
 
       <fieldset>
         <legend>Is this a new or an existing project?</legend>

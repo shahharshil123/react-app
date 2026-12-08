@@ -40,9 +40,8 @@ async function readUpload(f) {
 app.post('/api/scan', upload.array('files'), async (req, res) => {
   const warnings = [];
   try {
-    const { name, projectType, repoUrl } = req.body;
+    let { name, projectType, repoUrl } = req.body;
     const pat = resolvePat(req.body.pat);
-    if (!name?.trim()) return res.status(400).json({ error: 'Project name is required.' });
     if (!['new', 'existing'].includes(projectType)) return res.status(400).json({ error: 'Choose new or existing project.' });
     let links = [];
     try { links = JSON.parse(req.body.links || '[]'); } catch { /* ignore */ }
@@ -82,6 +81,13 @@ app.post('/api/scan', upload.array('files'), async (req, res) => {
     }
     if (!sources.length) return res.status(400).json({ error: 'Nothing to scan — add files, Azure links or a repo.', warnings });
 
+    // No name entered: derive one from the repo, the first ticket, or the first file
+    const repoName = (repoUrl || '').split('_git/')[1]?.split(/[?#/]/)[0];
+    const firstTicket = sources.find((s) => s.ticket)?.ticket;
+    name = name?.trim()
+      || (repoName && decodeURIComponent(repoName))
+      || (firstTicket && `${firstTicket.system} ${firstTicket.key}`)
+      || sources[0].name.split('.').slice(0, -1).join('.') || sources[0].name || 'Untitled';
     const result = analyze({ name: name.trim(), type: projectType, repoUrl: repoUrl?.trim(), sources, warnings });
 
     const tx = db.transaction(() => {
