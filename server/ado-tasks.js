@@ -64,7 +64,7 @@ async function askClaude(task, tree, ctx, instructions) {
   if (!key) throw new Error('ANTHROPIC_API_KEY is not set on the server — it is needed to generate code changes.');
   const prompt = `You are implementing one task in an existing code base.
 
-TASK: ${task.title}
+${task.kind === 'bug' ? 'BUG TO FIX' : 'TASK'}: ${task.title}
 DETAILS:
 ${task.details}
 ${instructions ? `\nEXTRA INSTRUCTIONS: ${instructions}\n` : ''}
@@ -206,7 +206,10 @@ export function taskRoutes() {
     const { repo, pat, branch, baseBranch = 'main', changes, message, adoProjectUrl, newState, comment, dryRun } = req.body;
     if (!branch || !/^[\w./-]+$/.test(branch)) throw new Error('Enter a valid branch name.');
     if (!Array.isArray(changes) || !changes.length) throw new Error('No changes to apply.');
-    const msg = `${message || t.title}${t.ado_id ? `\n\nRelated work items: #${t.ado_id}` : ''}`;
+    const bugMeta = t.meta ? JSON.parse(t.meta) : null;
+    const wid = t.ado_id || (bugMeta?.system === 'ADO' ? bugMeta.key : null); // work item the commit links to
+    const defaultMsg = t.kind === 'bug' ? `Fix ${bugMeta?.key || ''}: ${bugMeta?.title || t.title}` : t.title;
+    const msg = `${message || defaultMsg}${wid ? `\n\nRelated work items: #${wid}` : ''}`;
     const plan = { repo: repo.type === 'local' ? repo.path : repo.url, branch, baseBranch, files: changes.map((c) => c.path), message: msg, adoUpdate: t.ado_id ? { id: t.ado_id, state: newState || null } : null };
     if (dryRun) return res.json({ dryRun: true, plan });
 

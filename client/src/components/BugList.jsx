@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import FinishPanel from './FinishPanel.jsx';
+import CodePanel from './CodePanel.jsx';
 
 // Bugs/incidents are shown here instead of in the task grid: details + close-out flow.
 export default function BugList({ bugs, shared }) {
@@ -16,7 +17,7 @@ export default function BugList({ bugs, shared }) {
               {open === b.id ? '▾' : '▸'} {b.title} <span className={`pri ${b.priority}`}>{b.priority}</span>
             </button>
             {m.url && <a href={m.url} target="_blank" rel="noreferrer"> open ↗</a>}
-            {open === b.id && (<><pre>{b.details}</pre>{m.system === 'ADO' && <FinishPanel task={b} defaultPat={shared.pat} />}</>)}
+            {open === b.id && (<><pre>{b.details}</pre>{m.system === 'ADO' && <><CodePanel task={b} shared={shared} isBug /><FinishPanel task={b} defaultPat={shared.pat} /></>}</>)}
           </div>
         );
       })}
