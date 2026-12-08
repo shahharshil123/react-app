@@ -2,7 +2,7 @@ import { useState } from 'react';
 import FinishPanel from './FinishPanel.jsx';
 
 // Bugs/incidents are shown here instead of in the task grid: details + close-out flow.
-export default function BugList({ bugs }) {
+export default function BugList({ bugs, shared }) {
   const [open, setOpen] = useState(null);
   if (!bugs.length) return null;
   return (
@@ -16,7 +16,7 @@ export default function BugList({ bugs }) {
               {open === b.id ? '▾' : '▸'} {b.title} <span className={`pri ${b.priority}`}>{b.priority}</span>
             </button>
             {m.url && <a href={m.url} target="_blank" rel="noreferrer"> open ↗</a>}
-            {open === b.id && (<><pre>{b.details}</pre>{m.system === 'ADO' && <FinishPanel task={b} />}</>)}
+            {open === b.id && (<><pre>{b.details}</pre>{m.system === 'ADO' && <FinishPanel task={b} defaultPat={shared.pat} />}</>)}
           </div>
         );
       })}

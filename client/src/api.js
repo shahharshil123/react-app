@@ -18,3 +18,8 @@ const post = (url, body) =>
 export const adoUpdate = (id, body) => post(`/api/ado/tasks/${id}/update`, body);
 export const adoPipelines = (id, pat) => post(`/api/ado/tasks/${id}/pipelines`, { pat });
 export const adoCommit = (id, form) => fetch(`/api/ado/tasks/${id}/commit`, { method: 'POST', body: form }).then(json);
+
+export const adoCreateTasks = (pid, body) => post(`/api/ado/projects/${pid}/create-tasks`, body);
+export const adoFetchTasks = (pid, body) => post(`/api/ado/projects/${pid}/fetch-tasks`, body);
+export const codePropose = (tid, body) => post(`/api/code/${tid}/propose`, body);
+export const codeApply = (tid, body) => post(`/api/code/${tid}/apply`, body);

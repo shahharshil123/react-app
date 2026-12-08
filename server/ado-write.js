@@ -5,9 +5,9 @@ import db from './db.js';
 import { basic } from './tickets.js';
 
 const enc = encodeURIComponent;
-const root = (org, project) => `https://dev.azure.com/${enc(org)}/${enc(project)}`;
+export const root = (org, project) => `https://dev.azure.com/${enc(org)}/${enc(project)}`;
 
-async function ado(url, pat, opts = {}) {
+export async function ado(url, pat, opts = {}) {
   const r = await fetch(url, { ...opts, headers: { ...basic(pat), ...(opts.headers || {}) } });
   if (r.status === 401 || r.status === 203) throw new Error('Azure DevOps rejected the PAT (401) — check its scopes.');
   if (!r.ok) throw new Error(`Azure DevOps ${r.status}: ${(await r.text()).slice(0, 300)}`);

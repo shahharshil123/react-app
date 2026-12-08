@@ -8,6 +8,7 @@ import mammoth from 'mammoth';
 import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 import db from './db.js';
 import { adoRoutes } from './ado-write.js';
+import { taskRoutes } from './ado-tasks.js';
 import { analyze } from './analyzer.js';
 import { fetchAzureRepo, fetchLink } from './azure.js';
 import { parseWorkItemUrl, parseHelixUrl, fetchWorkItem, fetchHelix, ticketToText } from './tickets.js';
@@ -143,6 +144,7 @@ app.get('/api/projects/:id/md/:file', (req, res) => {
 });
 
 app.use('/api/ado', adoRoutes(upload));
+app.use('/api', taskRoutes());
 
 // Serve the built client in production
 const dist = path.join(__dirname, '..', 'client', 'dist');

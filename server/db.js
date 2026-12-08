@@ -48,4 +48,7 @@ if (!cols.includes('meta')) db.exec('ALTER TABLE tasks ADD COLUMN meta TEXT');
 
 if (!cols.includes('kind')) db.exec("ALTER TABLE tasks ADD COLUMN kind TEXT NOT NULL DEFAULT 'task'");
 
+if (!cols.includes('ado_id')) db.exec('ALTER TABLE tasks ADD COLUMN ado_id INTEGER');
+if (!cols.includes('ado_state')) db.exec('ALTER TABLE tasks ADD COLUMN ado_state TEXT');
+
 export default db;

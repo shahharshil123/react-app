@@ -3,9 +3,9 @@ import * as api from '../api.js';
 
 // Close-out flow for an ADO bug: commit the fix to each pipeline's branch, then update the bug.
 // Nothing is written until the "I confirm" box is ticked; Preview shows the exact payload first.
-export default function FinishPanel({ task }) {
+export default function FinishPanel({ task, defaultPat = '' }) {
   const m = JSON.parse(task.meta);
-  const [pat, setPat] = useState('');
+  const [pat, setPat] = useState(defaultPat);
   const [pipes, setPipes] = useState([]);       // [{...pipeline, selected, branch}]
   const [files, setFiles] = useState([]);       // [{file, path}]
   const [message, setMessage] = useState(`Fix ${m.key}: ${m.title}`);

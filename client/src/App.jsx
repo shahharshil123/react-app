@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import ProjectForm from './components/ProjectForm.jsx';
 import TaskGrid from './components/TaskGrid.jsx';
 import BugList from './components/BugList.jsx';
+import AdoSync from './components/AdoSync.jsx';
 import * as api from './api.js';
 
 export default function App() {
@@ -10,6 +11,9 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [warnings, setWarnings] = useState([]);
+  const [pat, setPat] = useState(''); // kept in memory only
+  const [adoUrl, setAdoUrl] = useState(() => localStorage.getItem('adoUrl') || '');
+  const shared = { pat, adoUrl, setAdoUrl: (v) => { setAdoUrl(v); localStorage.setItem('adoUrl', v); } };
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   const refreshList = useCallback(() => api.listProjects().then(setProjects).catch(() => {}), []);
@@ -41,6 +45,7 @@ export default function App() {
   return (
     <div className="app">
       <header><h1>Project Analyzer</h1><p>Scan requirements or an Azure DevOps repo → get a plannable task list.</p></header>
+      <div className="card patbar"><label>Azure PAT <small>(kept in memory only — never stored; shared by the panels below)</small><input type="password" value={pat} onChange={(e) => setPat(e.target.value)} autoComplete="off" /></label></div>
       <div className="layout">
         <aside className="card">
           <h2>Projects</h2>
@@ -73,8 +78,9 @@ export default function App() {
                   <small> (also saved in server/workspace/)</small>
                 </p>
               </div>
-              <BugList bugs={current.tasks.filter((t) => t.kind === 'bug')} />
-              <TaskGrid tasks={current.tasks.filter((t) => t.kind !== 'bug')} date={date} setDate={setDate} onTogglePlan={togglePlan} onToggleDone={toggleDone} onBulk={bulk} />
+              <BugList shared={shared} bugs={current.tasks.filter((t) => t.kind === 'bug')} />
+              <AdoSync projectId={current.project.id} shared={shared} onChanged={() => open(current.project.id)} />
+              <TaskGrid shared={shared} tasks={current.tasks.filter((t) => t.kind !== 'bug')} date={date} setDate={setDate} onTogglePlan={togglePlan} onToggleDone={toggleDone} onBulk={bulk} />
             </>
           )}
         </main>

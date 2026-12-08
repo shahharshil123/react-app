@@ -1,9 +1,9 @@
 import { Fragment, useMemo, useState } from 'react';
-import FinishPanel from './FinishPanel.jsx';
+import CodePanel from './CodePanel.jsx';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export default function TaskGrid({ tasks, onTogglePlan, onToggleDone, onBulk, date, setDate }) {
+export default function TaskGrid({ shared, tasks, onTogglePlan, onToggleDone, onBulk, date, setDate }) {
   const [filter, setFilter] = useState({ q: '', category: '', priority: '' });
   const [open, setOpen] = useState(null);
 
@@ -44,7 +44,7 @@ export default function TaskGrid({ tasks, onTogglePlan, onToggleDone, onBulk, da
             <tr>
               <th><input type="checkbox" title="Select all visible for this day" checked={allVisiblePlanned}
                 onChange={(e) => onBulk(visible.filter((t) => !t.done).map((t) => t.id), e.target.checked ? date : null)} /></th>
-              <th>Done</th><th>#</th><th>Task</th><th>Category</th><th>Priority</th><th>Est. (h)</th><th>Planned</th><th>Source</th>
+              <th>Done</th><th>#</th><th>ADO</th><th>Task</th><th>Category</th><th>Priority</th><th>Est. (h)</th><th>Planned</th><th>Source</th>
             </tr>
           </thead>
           <tbody>
@@ -54,6 +54,7 @@ export default function TaskGrid({ tasks, onTogglePlan, onToggleDone, onBulk, da
                   <td><input type="checkbox" checked={t.planned_date === date} disabled={!!t.done} onChange={() => onTogglePlan(t, date)} /></td>
                   <td><input type="checkbox" checked={!!t.done} onChange={() => onToggleDone(t)} /></td>
                   <td>{t.id}</td>
+                  <td>{t.ado_id ? <a href={JSON.parse(t.meta || '{}').url} target="_blank" rel="noreferrer">#{t.ado_id}</a> : '—'}{t.ado_state ? <small> {t.ado_state}</small> : null}</td>
                   <td><button className="link title" onClick={() => setOpen(open === t.id ? null : t.id)}>{open === t.id ? '▾' : '▸'} {t.title}</button></td>
                   <td><span className="tag">{t.category}</span></td>
                   <td><span className={`pri ${t.priority}`}>{t.priority}</span></td>
@@ -61,10 +62,10 @@ export default function TaskGrid({ tasks, onTogglePlan, onToggleDone, onBulk, da
                   <td>{t.planned_date || '—'}</td>
                   <td className="src" title={t.source}>{t.source}</td>
                 </tr>
-                {open === t.id && <tr className="details"><td colSpan={9}><pre>{t.details}</pre>{t.meta && JSON.parse(t.meta).system === 'ADO' && <FinishPanel task={t} />}</td></tr>}
+                {open === t.id && <tr className="details"><td colSpan={10}><pre>{t.details}</pre><CodePanel task={t} shared={shared} /></td></tr>}
               </Fragment>
             ))}
-            {!visible.length && <tr><td colSpan={9} className="empty">No tasks match.</td></tr>}
+            {!visible.length && <tr><td colSpan={10} className="empty">No tasks match.</td></tr>}
           </tbody>
         </table>
       </div>
