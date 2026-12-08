@@ -40,7 +40,10 @@ export function adoRoutes(upload) {
   // ----- update the bug -----
   r.post('/tasks/:id/update', wrap(async (req, res) => {
     const m = meta(req.params.id);
-    const { pat, assignedTo, state, managementStatus, eta, comment, dryRun } = req.body;
+    const { pat, assignedTo, managementStatus, comment, dryRun } = req.body;
+    // Defaults: state "Fixed", ETA = the day the bug is fixed (today)
+    const state = req.body.state || 'Fixed';
+    const eta = req.body.eta || new Date().toISOString().slice(0, 10);
     if (!pat) throw new Error('PAT is required (Work Items: Read & Write).');
     const ops = [];
     const add = (path, value) => ops.push({ op: 'add', path: `/fields/${path}`, value });

@@ -11,7 +11,7 @@ export default function FinishPanel({ task }) {
   const [message, setMessage] = useState(`Fix ${m.key}: ${m.title}`);
   const [commitOut, setCommitOut] = useState(null);
   const [f, setF] = useState({
-    assignedTo: m.createdByEmail || m.createdBy || '', state: 'Resolved', managementStatus: 'Green', eta: '',
+    assignedTo: m.createdByEmail || m.createdBy || '', state: 'Fixed', managementStatus: 'Green', eta: new Date().toLocaleDateString('en-CA'), // today = the date the bug is fixed
     comment: `Fixed in commit(s) linked to this bug. Changes: <summary>. Ready for retest.`,
   });
   const [updOut, setUpdOut] = useState(null);
@@ -75,10 +75,10 @@ export default function FinishPanel({ task }) {
       <div className="fields">
         <label>Assigned to <small>(bug creator{m.createdBy ? `: ${m.createdBy}` : ''})</small> <input value={f.assignedTo} onChange={(e) => setF({ ...f, assignedTo: e.target.value })} /></label>
         <label>State <input list="states" value={f.state} onChange={(e) => setF({ ...f, state: e.target.value })} />
-          <datalist id="states"><option>Active</option><option>Resolved</option><option>Reopen</option><option>Closed</option></datalist></label>
+          <datalist id="states"><option>Active</option><option>Fixed</option><option>Resolved</option><option>Reopen</option><option>Closed</option></datalist></label>
         <label>Management status <input list="mstat" value={f.managementStatus} onChange={(e) => setF({ ...f, managementStatus: e.target.value })} />
           <datalist id="mstat"><option>Red</option><option>Yellow</option><option>Green</option></datalist></label>
-        <label>ETA <input type="date" value={f.eta} onChange={(e) => setF({ ...f, eta: e.target.value })} /></label>
+        <label>ETA <small>(date fixed)</small> <input type="date" value={f.eta} onChange={(e) => setF({ ...f, eta: e.target.value })} /></label>
       </div>
       <label>Comment (added to Discussion) <textarea rows={3} value={f.comment} onChange={(e) => setF({ ...f, comment: e.target.value })} /></label>
       <div className="row">
