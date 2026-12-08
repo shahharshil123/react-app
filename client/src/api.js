@@ -1,0 +1,14 @@
+async function json(res) {
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  return data;
+}
+
+export const scanProject = (form) => fetch('/api/scan', { method: 'POST', body: form }).then(json);
+export const listProjects = () => fetch('/api/projects').then(json);
+export const getProject = (id) => fetch(`/api/projects/${id}`).then(json);
+export const deleteProject = (id) => fetch(`/api/projects/${id}`, { method: 'DELETE' }).then(json);
+export const patchTask = (id, body) =>
+  fetch(`/api/tasks/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(json);
+export const bulkPlan = (ids, planned_date) =>
+  fetch('/api/tasks/bulk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids, planned_date }) }).then(json);

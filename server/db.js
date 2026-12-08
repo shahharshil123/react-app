@@ -1,0 +1,46 @@
+import Database from 'better-sqlite3';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'data');
+fs.mkdirSync(dir, { recursive: true });
+
+const db = new Database(path.join(dir, 'app.db'));
+db.pragma('journal_mode = WAL');
+db.pragma('foreign_keys = ON');
+
+// NOTE: the Azure PAT is intentionally never stored.
+db.exec(`
+CREATE TABLE IF NOT EXISTS projects (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  name        TEXT NOT NULL,
+  type        TEXT NOT NULL CHECK (type IN ('new','existing')),
+  repo_url    TEXT,
+  summary     TEXT,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS sources (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  project_id  INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  kind        TEXT NOT NULL,            -- upload | azure-repo | link
+  name        TEXT NOT NULL,
+  size        INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS tasks (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  project_id   INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  title        TEXT NOT NULL,
+  details      TEXT,
+  category     TEXT,
+  priority     TEXT,
+  estimate_hrs REAL,
+  source       TEXT,
+  done         INTEGER NOT NULL DEFAULT 0,
+  planned_date TEXT,                    -- YYYY-MM-DD the user picked it for
+  created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_tasks_project ON tasks(project_id);
+`);
+
+export default db;

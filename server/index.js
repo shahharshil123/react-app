@@ -1,0 +1,139 @@
+import express from 'express';
+import cors from 'cors';
+import multer from 'multer';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import mammoth from 'mammoth';
+import pdfParse from 'pdf-parse/lib/pdf-parse.js';
+import db from './db.js';
+import { analyze } from './analyzer.js';
+import { fetchAzureRepo, fetchLink } from './azure.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const WORKSPACE = path.join(__dirname, 'workspace');
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 300 } });
+
+async function readUpload(f) {
+  // Browsers send folder-drops with relative paths in the field metadata; originalname is enough here.
+  const name = Buffer.from(f.originalname, 'latin1').toString('utf8');
+  const e = name.split('.').pop().toLowerCase();
+  let text = '';
+  if (e === 'docx') text = (await mammoth.extractRawText({ buffer: f.buffer })).value;
+  else if (e === 'pdf') text = (await pdfParse(f.buffer)).text;
+  else if (/\.(xlsx?|png|jpe?g|gif|zip|exe|dll|bin)$/i.test(name)) return { name, text: '', size: f.size, origin: 'upload', skipped: true };
+  else text = f.buffer.toString('utf8');
+  return { name, text, size: f.size, origin: 'upload' };
+}
+
+// One request does everything: collects sources, scans, stores. The PAT lives only in this request.
+app.post('/api/scan', upload.array('files'), async (req, res) => {
+  const warnings = [];
+  try {
+    const { name, projectType, repoUrl, pat } = req.body;
+    if (!name?.trim()) return res.status(400).json({ error: 'Project name is required.' });
+    if (!['new', 'existing'].includes(projectType)) return res.status(400).json({ error: 'Choose new or existing project.' });
+    let links = [];
+    try { links = JSON.parse(req.body.links || '[]'); } catch { /* ignore */ }
+    if (projectType === 'existing' && !repoUrl?.trim()) return res.status(400).json({ error: 'Azure repo link is required for an existing project.' });
+    if (projectType === 'existing' && !pat?.trim()) return res.status(400).json({ error: 'PAT is required for an existing project.' });
+
+    const sources = [];
+    const dbSources = [];
+    for (const f of req.files || []) {
+      const s = await readUpload(f).catch((e) => { warnings.push(`Could not read ${f.originalname}: ${e.message}`); return null; });
+      if (!s) continue;
+      if (s.skipped) warnings.push(`Skipped unsupported file ${s.name}`);
+      else sources.push(s);
+      dbSources.push({ kind: 'upload', name: s.name, size: s.size });
+    }
+    if (repoUrl?.trim()) {
+      const files = await fetchAzureRepo(repoUrl.trim(), pat?.trim(), warnings);
+      sources.push(...files);
+      dbSources.push({ kind: 'azure-repo', name: repoUrl.trim(), size: files.length });
+    }
+    for (const l of links.filter((x) => x && x.trim())) {
+      const s = await fetchLink(l.trim(), pat?.trim(), warnings);
+      if (s) sources.push(s);
+      dbSources.push({ kind: 'link', name: l.trim(), size: s?.size || 0 });
+    }
+    if (!sources.length) return res.status(400).json({ error: 'Nothing to scan — add files, Azure links or a repo.', warnings });
+
+    const result = analyze({ name: name.trim(), type: projectType, repoUrl: repoUrl?.trim(), sources, warnings });
+
+    const tx = db.transaction(() => {
+      const pid = db.prepare('INSERT INTO projects (name,type,repo_url,summary) VALUES (?,?,?,?)')
+        .run(name.trim(), projectType, repoUrl?.trim() || null, result.summary).lastInsertRowid;
+      const si = db.prepare('INSERT INTO sources (project_id,kind,name,size) VALUES (?,?,?,?)');
+      dbSources.forEach((s) => si.run(pid, s.kind, s.name, s.size));
+      const ti = db.prepare('INSERT INTO tasks (project_id,title,details,category,priority,estimate_hrs,source) VALUES (?,?,?,?,?,?,?)');
+      result.tasks.forEach((t) => ti.run(pid, t.title, t.details, t.category, t.priority, t.estimate_hrs, t.source));
+      return pid;
+    });
+    const pid = Number(tx());
+
+    const dir = path.join(WORKSPACE, `${pid}-${name.trim().replace(/[^\w-]+/g, '_')}`);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'PROJECT_ANALYSIS.md'), result.analysisMd);
+    fs.writeFileSync(path.join(dir, 'TASKS.md'), result.tasksMd);
+
+    res.json({ projectId: pid, warnings });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: e.message, warnings });
+  }
+});
+
+app.get('/api/projects', (_req, res) =>
+  res.json(db.prepare('SELECT id,name,type,summary,created_at FROM projects ORDER BY id DESC').all()));
+
+app.get('/api/projects/:id', (req, res) => {
+  const project = db.prepare('SELECT * FROM projects WHERE id=?').get(req.params.id);
+  if (!project) return res.status(404).json({ error: 'Not found' });
+  const tasks = db.prepare('SELECT * FROM tasks WHERE project_id=? ORDER BY id').all(req.params.id);
+  const sources = db.prepare('SELECT * FROM sources WHERE project_id=?').all(req.params.id);
+  res.json({ project, tasks, sources });
+});
+
+app.delete('/api/projects/:id', (req, res) => {
+  db.prepare('DELETE FROM projects WHERE id=?').run(req.params.id);
+  res.json({ ok: true });
+});
+
+app.patch('/api/tasks/:id', (req, res) => {
+  const { done, planned_date } = req.body;
+  if (done !== undefined) db.prepare('UPDATE tasks SET done=? WHERE id=?').run(done ? 1 : 0, req.params.id);
+  if (planned_date !== undefined) db.prepare('UPDATE tasks SET planned_date=? WHERE id=?').run(planned_date || null, req.params.id);
+  res.json(db.prepare('SELECT * FROM tasks WHERE id=?').get(req.params.id));
+});
+
+// Plan / unplan many tasks at once
+app.post('/api/tasks/bulk', (req, res) => {
+  const { ids = [], planned_date = null } = req.body;
+  const st = db.prepare('UPDATE tasks SET planned_date=? WHERE id=?');
+  db.transaction(() => ids.forEach((id) => st.run(planned_date, id)))();
+  res.json({ ok: true });
+});
+
+app.get('/api/projects/:id/md/:file', (req, res) => {
+  const p = db.prepare('SELECT name FROM projects WHERE id=?').get(req.params.id);
+  const file = { analysis: 'PROJECT_ANALYSIS.md', tasks: 'TASKS.md' }[req.params.file];
+  if (!p || !file) return res.status(404).end();
+  const fp = path.join(WORKSPACE, `${req.params.id}-${p.name.replace(/[^\w-]+/g, '_')}`, file);
+  if (!fs.existsSync(fp)) return res.status(404).end();
+  res.type('text/markdown').send(fs.readFileSync(fp, 'utf8'));
+});
+
+// Serve the built client in production
+const dist = path.join(__dirname, '..', 'client', 'dist');
+if (fs.existsSync(dist)) {
+  app.use(express.static(dist));
+  app.get(/^\/(?!api).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
+}
+
+const PORT = process.env.PORT || 4000;
+app.listen(PORT, () => console.log(`API on http://localhost:${PORT}`));
