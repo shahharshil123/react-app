@@ -35,7 +35,7 @@ export default function RepoPicker({ project, hasPat, onChange }) {
         <label>Repository <small>{loading ? 'loading…' : `${repos.length} in ${project}`}</small>
           <select value={repoId} onChange={(e) => pickRepo(e.target.value)}>
             <option value="">— select repository —</option>
-            {repos.map((r) => <option key={r.id} value={r.id}>{r.name} — {r.url}</option>)}
+            {repos.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select></label>
         <label>Branch <small>{branches.length ? `${branches.length} branches` : ''}</small>
           <select value={branch} onChange={(e) => pickBranch(e.target.value)} disabled={!repoId}>
@@ -43,7 +43,9 @@ export default function RepoPicker({ project, hasPat, onChange }) {
             {branches.map((b) => <option key={b}>{b}</option>)}
           </select></label>
       </div>
-      {repo && <small>URL: <a href={repo.url} target="_blank" rel="noreferrer">{repo.url}</a> · default branch: {repo.defaultBranch || '—'}</small>}
+      <label>Repository URL
+        <input value={repo ? repo.url : ''} disabled placeholder="select a repository to see its URL" />
+      </label>
       {err && <div className="error">{err}</div>}
     </>
   );
