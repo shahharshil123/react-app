@@ -72,21 +72,33 @@ const restBase = (info, override) =>
 export async function fetchHelix(url, creds = {}) {
   const info = parseHelixUrl(url);
   const { username, password, restUrl } = creds;
-  if (!username || !password) throw new Error('Helix username and password are required to read Helix tickets.');
+  const token = (creds.token || process.env.HELIX_TOKEN || '').replace(/^AR-JWTs+/i, '').trim();
+  if (!token && (!username || !password)) throw new Error('Helix needs either a login (username + password) or an AR-JWT token.');
   const base = restBase(info, restUrl);
 
-  const login = await fetch(`${base}/api/jwt/login`, {
-    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ username, password }),
-  });
-  if (!login.ok) throw new Error(`Helix login failed (${login.status}) at ${base}. Check credentials, or set the Helix REST URL.`);
-  const auth = { Authorization: `AR-JWT ${(await login.text()).trim()}` };
+  let jwt = token;
+  if (!jwt) {
+    // Direct REST login only works for Remedy (AR System) accounts, not accounts that sign in through SSO.
+    const login = await fetch(`${base}/api/jwt/login`, {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ username, password }),
+    });
+    if (!login.ok) {
+      const body = (await login.text()).slice(0, 200);
+      throw new Error(login.status === 401 || /Authentication failed/i.test(body)
+        ? `Helix rejected the login at ${base} (Authentication failed). This tenant signs users in through SSO (RSSO), so the REST API needs a Remedy/API service account instead of your SSO login, or paste an AR-JWT token.`
+        : `Helix login failed (${login.status}) at ${base}: ${body}`);
+    }
+    jwt = (await login.text()).trim();
+  }
+  const auth = { Authorization: `AR-JWT ${jwt}` };
 
   const form = { incidentPV: 'HPD:Help Desk', workorderPV: 'WOI:WorkOrder', changePV: 'CHG:Infrastructure Change', problemPV: 'PBM:Problem Investigation' }[info.kind];
   let entry = null;
   for (const field of ['InstanceId', 'Request ID', 'Entry ID']) {
     const q = encodeURIComponent(`'${field}' = "${info.id}"`);
     const r = await fetch(`${base}/api/arsys/v1/entry/${encodeURIComponent(form)}?q=${q}`, { headers: auth });
+    if (r.status === 401) throw new Error('Helix token is invalid or expired.');
     if (!r.ok) continue;
     entry = ((await r.json()).entries || [])[0];
     if (entry) break;

@@ -64,7 +64,7 @@ app.post('/api/scan', upload.array('files'), async (req, res) => {
         try {
           const t = parseWorkItemUrl(url)
             ? await fetchWorkItem(url, pat?.trim())
-            : await fetchHelix(url, { username: req.body.helixUser, password: req.body.helixPass, restUrl: req.body.helixRestUrl });
+            : await fetchHelix(url, { username: req.body.helixUser, password: req.body.helixPass, restUrl: req.body.helixRestUrl, token: req.body.helixToken });
           const text = ticketToText(t);
           sources.push({ name: `${t.system} #${t.key}`, text, size: text.length, origin: 'ticket', ticket: t });
           dbSources.push({ kind: 'ticket', name: `${t.system} #${t.key}: ${t.title}`, size: text.length });

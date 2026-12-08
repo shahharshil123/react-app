@@ -8,7 +8,7 @@ export default function ProjectForm({ onScan, busy }) {
   const [pat, setPat] = useState('');
   const [files, setFiles] = useState([]);
   const [linkText, setLinkText] = useState('');
-  const [helix, setHelix] = useState({ user: '', pass: '', rest: '' });
+  const [helix, setHelix] = useState({ user: '', pass: '', rest: '', token: '' });
   const [error, setError] = useState('');
 
   const links = linkText.split(/\s+/).filter(Boolean);
@@ -21,7 +21,7 @@ export default function ProjectForm({ onScan, busy }) {
     if (!name.trim()) return setError('Please enter a project name.');
     if (type === 'existing' && (!repoUrl.trim() || !pat.trim())) return setError('Existing project needs an Azure repo link and a PAT.');
     if (type === 'new' && !files.length && !links.length) return setError('Upload requirement files or paste at least one link.');
-    if (hasHelix && (!helix.user || !helix.pass)) return setError('Enter your Helix username and password to read Helix tickets.');
+    if (hasHelix && !helix.token && (!helix.user || !helix.pass)) return setError('Enter your Helix username and password to read Helix tickets.');
     if (hasAdoTicket && !pat.trim()) return setError('Enter an Azure PAT (Work Items: Read) to read ADO tickets.');
     const fd = new FormData();
     fd.append('name', name);
@@ -32,6 +32,7 @@ export default function ProjectForm({ onScan, busy }) {
     fd.append('helixUser', helix.user);
     fd.append('helixPass', helix.pass);
     fd.append('helixRestUrl', helix.rest);
+    fd.append('helixToken', helix.token);
     files.forEach((f) => fd.append('files', f));
     onScan(fd);
   };
@@ -83,6 +84,7 @@ export default function ProjectForm({ onScan, busy }) {
           <legend>Helix login <small>(used for this scan only, never stored)</small></legend>
           <input placeholder="Helix username" value={helix.user} onChange={(e) => setHelix({ ...helix, user: e.target.value })} autoComplete="off" />
           <input type="password" placeholder="Helix password" value={helix.pass} onChange={(e) => setHelix({ ...helix, pass: e.target.value })} autoComplete="off" />
+          <input type="password" placeholder="…or an AR-JWT token (for SSO tenants; replaces username/password)" value={helix.token} onChange={(e) => setHelix({ ...helix, token: e.target.value })} autoComplete="off" />
           <input placeholder="Helix REST URL (optional, e.g. https://tenant-restapi.onbmc.com)" value={helix.rest} onChange={(e) => setHelix({ ...helix, rest: e.target.value })} />
         </fieldset>
       )}
