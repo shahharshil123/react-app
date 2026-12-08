@@ -9,6 +9,8 @@ import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 import db from './db.js';
 import { adoRoutes } from './ado-write.js';
 import { taskRoutes } from './ado-tasks.js';
+import { getSettings, saveSettings, resolvePat } from './settings.js';
+import { basic } from './tickets.js';
 import { analyze } from './analyzer.js';
 import { fetchAzureRepo, fetchLink } from './azure.js';
 import { parseWorkItemUrl, parseHelixUrl, fetchWorkItem, fetchHelix, ticketToText } from './tickets.js';
@@ -37,7 +39,8 @@ async function readUpload(f) {
 app.post('/api/scan', upload.array('files'), async (req, res) => {
   const warnings = [];
   try {
-    const { name, projectType, repoUrl, pat } = req.body;
+    const { name, projectType, repoUrl } = req.body;
+    const pat = resolvePat(req.body.pat);
     if (!name?.trim()) return res.status(400).json({ error: 'Project name is required.' });
     if (!['new', 'existing'].includes(projectType)) return res.status(400).json({ error: 'Choose new or existing project.' });
     let links = [];
@@ -141,6 +144,39 @@ app.get('/api/projects/:id/md/:file', (req, res) => {
   const fp = path.join(WORKSPACE, `${req.params.id}-${p.name.replace(/[^\w-]+/g, '_')}`, file);
   if (!fs.existsSync(fp)) return res.status(404).end();
   res.type('text/markdown').send(fs.readFileSync(fp, 'utf8'));
+});
+
+// JSON requests without a PAT use the stored one
+app.use('/api', (req, _res, next) => {
+  if (req.body && typeof req.body === 'object' && !Array.isArray(req.body) && ['', '__saved__', undefined].includes(req.body.pat)) {
+    const p = getSettings().pat;
+    if (p) req.body.pat = p;
+  }
+  next();
+});
+
+app.get('/api/settings', (_req, res) => {
+  const s = getSettings();
+  res.json({ adoBaseUrl: s.adoBaseUrl || '', hasPat: !!s.pat, patHint: s.pat ? '…' + s.pat.slice(-4) : '' });
+});
+app.put('/api/settings', (req, res) => {
+  const { adoBaseUrl, pat, clearPat } = req.body;
+  const patch = {};
+  if (adoBaseUrl !== undefined) patch.adoBaseUrl = String(adoBaseUrl).trim().replace(/[/]+$/, '');
+  if (pat) patch.pat = pat.trim();
+  if (clearPat) patch.pat = '';
+  const s = saveSettings(patch);
+  res.json({ adoBaseUrl: s.adoBaseUrl || '', hasPat: !!s.pat, patHint: s.pat ? '…' + s.pat.slice(-4) : '' });
+});
+// Projects in the configured ADO organization (for the project picker)
+app.get('/api/ado-projects', async (_req, res) => {
+  try {
+    const s = getSettings();
+    if (!s.adoBaseUrl || !s.pat) return res.json({ projects: [] });
+    const r = await fetch(`${s.adoBaseUrl}/_apis/projects?api-version=7.1&$top=200`, { headers: basic(s.pat) });
+    if (!r.ok) return res.status(400).json({ error: `Azure DevOps returned ${r.status} while listing projects.` });
+    res.json({ projects: ((await r.json()).value || []).map((p) => p.name).sort() });
+  } catch (e) { res.status(400).json({ error: e.message }); }
 });
 
 app.use('/api/ado', adoRoutes(upload));

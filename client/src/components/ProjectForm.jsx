@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import DropZone from './DropZone.jsx';
 
-export default function ProjectForm({ onScan, busy }) {
+export default function ProjectForm({ onScan, busy, hasPat }) {
   const [name, setName] = useState('');
   const [type, setType] = useState('new');
   const [repoUrl, setRepoUrl] = useState('');
@@ -19,10 +19,10 @@ export default function ProjectForm({ onScan, busy }) {
     e.preventDefault();
     setError('');
     if (!name.trim()) return setError('Please enter a project name.');
-    if (type === 'existing' && (!repoUrl.trim() || !pat.trim())) return setError('Existing project needs an Azure repo link and a PAT.');
+    if (type === 'existing' && (!repoUrl.trim() || (!pat.trim() && !hasPat))) return setError('Existing project needs an Azure repo link and a PAT.');
     if (type === 'new' && !files.length && !links.length) return setError('Upload requirement files or paste at least one link.');
     if (hasHelix && !helix.token && (!helix.user || !helix.pass)) return setError('Enter your Helix username and password to read Helix tickets.');
-    if (hasAdoTicket && !pat.trim()) return setError('Enter an Azure PAT (Work Items: Read) to read ADO tickets.');
+    if (hasAdoTicket && !pat.trim() && !hasPat) return setError('Enter an Azure PAT (Work Items: Read) to read ADO tickets.');
     const fd = new FormData();
     fd.append('name', name);
     fd.append('projectType', type);
@@ -58,7 +58,7 @@ export default function ProjectForm({ onScan, busy }) {
             <input value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} placeholder="https://dev.azure.com/org/project/_git/repo" />
           </label>
           <label>
-            Personal Access Token (PAT) <small>— needs Code (Read) scope; used for this scan only, never stored</small>
+            Personal Access Token (PAT) <small>{hasPat ? '— leave blank to use the saved PAT' : '— needs Code (Read) scope; not stored here (use Save as default at the top)'}</small>
             <input type="password" value={pat} onChange={(e) => setPat(e.target.value)} autoComplete="off" />
           </label>
         </>

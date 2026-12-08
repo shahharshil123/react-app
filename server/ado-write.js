@@ -3,6 +3,7 @@
 import express from 'express';
 import db from './db.js';
 import { basic } from './tickets.js';
+import { resolvePat } from './settings.js';
 
 const enc = encodeURIComponent;
 export const root = (org, project) => `https://dev.azure.com/${enc(org)}/${enc(project)}`;
@@ -89,7 +90,8 @@ export function adoRoutes(upload) {
   // ----- commit changed files to the selected repo/branch targets -----
   r.post('/tasks/:id/commit', upload.array('files'), wrap(async (req, res) => {
     const m = meta(req.params.id);
-    const { pat, message } = req.body;
+    const { message } = req.body;
+    const pat = resolvePat(req.body.pat);
     const dryRun = req.body.dryRun === 'true';
     const targets = JSON.parse(req.body.targets || '[]'); // [{repoId, repoName, branch}]
     const paths = JSON.parse(req.body.paths || '[]');     // repo path for each uploaded file, same order

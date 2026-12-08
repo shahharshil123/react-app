@@ -3,6 +3,7 @@ import ProjectForm from './components/ProjectForm.jsx';
 import TaskGrid from './components/TaskGrid.jsx';
 import BugList from './components/BugList.jsx';
 import AdoSync from './components/AdoSync.jsx';
+import SettingsBar from './components/SettingsBar.jsx';
 import * as api from './api.js';
 
 export default function App() {
@@ -11,9 +12,16 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [warnings, setWarnings] = useState([]);
-  const [pat, setPat] = useState(''); // kept in memory only
-  const [adoUrl, setAdoUrl] = useState(() => localStorage.getItem('adoUrl') || '');
-  const shared = { pat, adoUrl, setAdoUrl: (v) => { setAdoUrl(v); localStorage.setItem('adoUrl', v); } };
+  const [settings, setSettings] = useState({ adoBaseUrl: '', hasPat: false, patHint: '' });
+  const [typedPat, setTypedPat] = useState('');
+  const [adoProject, setAdoProject] = useState(() => localStorage.getItem('adoProject') || '');
+  useEffect(() => { api.getSettings().then(setSettings).catch(() => {}); }, []);
+  const pickProject = (v) => { setAdoProject(v); localStorage.setItem('adoProject', v); };
+  // '__saved__' tells the server to use the stored PAT
+  const shared = {
+    pat: typedPat || (settings.hasPat ? '__saved__' : ''),
+    adoUrl: settings.adoBaseUrl && adoProject ? `${settings.adoBaseUrl}/${adoProject}` : '',
+  };
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   const refreshList = useCallback(() => api.listProjects().then(setProjects).catch(() => {}), []);
@@ -45,7 +53,7 @@ export default function App() {
   return (
     <div className="app">
       <header><h1>Project Analyzer</h1><p>Scan requirements or an Azure DevOps repo → get a plannable task list.</p></header>
-      <div className="card patbar"><label>Azure PAT <small>(kept in memory only — never stored; shared by the panels below)</small><input type="password" value={pat} onChange={(e) => setPat(e.target.value)} autoComplete="off" /></label></div>
+      <SettingsBar settings={settings} setSettings={setSettings} project={adoProject} setProject={pickProject} typedPat={typedPat} setTypedPat={setTypedPat} />
       <div className="layout">
         <aside className="card">
           <h2>Projects</h2>
@@ -62,7 +70,7 @@ export default function App() {
         </aside>
 
         <main>
-          <ProjectForm onScan={scan} busy={busy} />
+          <ProjectForm onScan={scan} busy={busy} hasPat={settings.hasPat} />
           {error && <div className="error">{error}</div>}
           {warnings.length > 0 && <div className="warn">{warnings.map((w, i) => <div key={i}>⚠ {w}</div>)}</div>}
 

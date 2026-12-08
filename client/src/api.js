@@ -23,3 +23,8 @@ export const adoCreateTasks = (pid, body) => post(`/api/ado/projects/${pid}/crea
 export const adoFetchTasks = (pid, body) => post(`/api/ado/projects/${pid}/fetch-tasks`, body);
 export const codePropose = (tid, body) => post(`/api/code/${tid}/propose`, body);
 export const codeApply = (tid, body) => post(`/api/code/${tid}/apply`, body);
+
+export const getSettings = () => fetch('/api/settings').then(json);
+export const saveSettings = (body) =>
+  fetch('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(json);
+export const adoProjects = () => fetch('/api/ado-projects').then(json);

@@ -3,7 +3,7 @@ import * as api from '../api.js';
 
 // Push generated tasks into ADO, and pull ADO tasks back so they can be picked for the day.
 export default function AdoSync({ projectId, shared, onChanged }) {
-  const { pat, adoUrl, setAdoUrl } = shared;
+  const { pat, adoUrl } = shared;
   const [type, setType] = useState('Task');
   const [tags, setTags] = useState('');
   const [scope, setScope] = useState('tag');
@@ -28,7 +28,7 @@ export default function AdoSync({ projectId, shared, onChanged }) {
       <h2>ADO sync</h2>
       <p className="hint">1) Create the generated tasks in Azure DevOps. 2) Fetch them back, then pick the ones to work on today in the grid below.</p>
       <div className="fields">
-        <label>ADO project URL <input value={adoUrl} onChange={(e) => setAdoUrl(e.target.value)} placeholder="https://dev.azure.com/Org/Project" /></label>
+        <label>ADO project <input value={adoUrl} readOnly placeholder="choose a project at the top of the page" /></label>
         <label>Work item type
           <select value={type} onChange={(e) => setType(e.target.value)}><option>Task</option><option>User Story</option><option>Product Backlog Item</option></select>
         </label>
@@ -46,7 +46,7 @@ export default function AdoSync({ projectId, shared, onChanged }) {
         </select>
         <button type="button" onClick={fetchBack} disabled={!pat || !adoUrl || busy}>{busy === 'f' ? 'Fetching…' : 'Fetch tasks from ADO'}</button>
       </div>
-      {!pat && <div className="warn">Enter your Azure PAT at the top of the page first.</div>}
+      {!pat && <div className="warn">Save your Azure PAT at the top of the page first.</div>}
       {err && <div className="error">{err}</div>}
       {out && <pre className="out">{JSON.stringify(out, null, 2)}</pre>}
     </div>

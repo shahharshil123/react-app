@@ -5,7 +5,7 @@ import * as api from '../api.js';
 // Nothing is written until the "I confirm" box is ticked; Preview shows the exact payload first.
 export default function FinishPanel({ task, defaultPat = '' }) {
   const m = JSON.parse(task.meta);
-  const [pat, setPat] = useState(defaultPat);
+  const [pat, setPat] = useState(defaultPat === '__saved__' ? '' : defaultPat);
   const [pipes, setPipes] = useState([]);       // [{...pipeline, selected, branch}]
   const [files, setFiles] = useState([]);       // [{file, path}]
   const [message, setMessage] = useState(`Fix ${m.key}: ${m.title}`);
@@ -47,7 +47,7 @@ export default function FinishPanel({ task, defaultPat = '' }) {
 
       <h4>1. Commit the fix to each pipeline's branch</h4>
       <p className="hint">Only pipelines matching the bug's area are pre-selected — tick any others deliberately.</p>
-      <button type="button" onClick={loadPipes} disabled={!pat || busy}>{busy === 'pipes' ? 'Loading…' : 'Load pipelines'}</button>
+      <button type="button" onClick={loadPipes} disabled={(!pat && !defaultPat) || busy}>{busy === 'pipes' ? 'Loading…' : 'Load pipelines'}</button>
       {pipes.length > 0 && (
         <table className="grid mini">
           <thead><tr><th></th><th>Pipeline</th><th>Repo</th><th>Branch</th></tr></thead>
@@ -83,9 +83,9 @@ export default function FinishPanel({ task, defaultPat = '' }) {
       </div>
       <label>Comment (added to Discussion) <textarea rows={3} value={f.comment} onChange={(e) => setF({ ...f, comment: e.target.value })} /></label>
       <div className="row">
-        <button type="button" onClick={() => update(true)} disabled={!pat || busy}>Preview</button>
+        <button type="button" onClick={() => update(true)} disabled={(!pat && !defaultPat) || busy}>Preview</button>
         <label className="radio"><input type="checkbox" checked={ok2} onChange={(e) => setOk2(e.target.checked)} /> I confirm: update bug #{m.key} in ADO</label>
-        <button type="button" className="primary" onClick={() => update(false)} disabled={!ok2 || !pat || busy}>Update bug</button>
+        <button type="button" className="primary" onClick={() => update(false)} disabled={!ok2 || (!pat && !defaultPat) || busy}>Update bug</button>
       </div>
       {updOut && <pre className="out">{JSON.stringify(updOut, null, 2)}</pre>}
     </div>
