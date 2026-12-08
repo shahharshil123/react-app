@@ -3,12 +3,15 @@ import ProjectForm from './components/ProjectForm.jsx';
 import TaskGrid from './components/TaskGrid.jsx';
 import BugList from './components/BugList.jsx';
 import AdoSync from './components/AdoSync.jsx';
+import CodePanel from './components/CodePanel.jsx';
+import FinishPanel from './components/FinishPanel.jsx';
 import SettingsBar from './components/SettingsBar.jsx';
 import * as api from './api.js';
 
 export default function App() {
   const [projects, setProjects] = useState([]);
   const [current, setCurrent] = useState(null); // {project, tasks, sources}
+  const [selectedBug, setSelectedBug] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [warnings, setWarnings] = useState([]);
@@ -28,6 +31,8 @@ export default function App() {
   const refreshList = useCallback(() => api.listProjects().then(setProjects).catch(() => {}), []);
   const open = useCallback((id) => api.getProject(id).then(setCurrent).catch((e) => setError(e.message)), []);
   useEffect(() => { refreshList(); }, [refreshList]);
+  // Auto-select the first bug when a project is opened
+  useEffect(() => { setSelectedBug(current?.tasks.find((t) => t.kind === 'bug')?.id ?? null); }, [current?.project.id]); // eslint-disable-line
 
   const scan = async (fd) => {
     setBusy(true); setError(''); setWarnings([]);
@@ -93,7 +98,17 @@ export default function App() {
                   <small> (also saved in server/workspace/)</small>
                 </p>
               </div>
-              <BugList shared={shared} bugs={current.tasks.filter((t) => t.kind === 'bug')} />
+              <BugList bugs={current.tasks.filter((t) => t.kind === 'bug')} selected={selectedBug} onSelect={setSelectedBug} />
+              {(() => {
+                const bug = current.tasks.find((t) => t.id === selectedBug && t.kind === 'bug');
+                const m = bug?.meta ? JSON.parse(bug.meta) : {};
+                return bug && m.system === 'ADO' && (
+                  <>
+                    <div className="card panelcard"><CodePanel key={`fix-${bug.id}`} task={bug} shared={shared} isBug /></div>
+                    <div className="card panelcard"><FinishPanel key={`close-${bug.id}`} task={bug} defaultPat={shared.pat} /></div>
+                  </>
+                );
+              })()}
               {/* ADO sync + task grid only appear for new requirements; bug-only scans just show the Bugs panel */}
               {current.tasks.some((t) => t.kind !== 'bug') && (
                 <>

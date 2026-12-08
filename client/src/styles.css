@@ -143,3 +143,4 @@ details summary { cursor: pointer; font-weight: 600; }
 .diff { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
 .diff pre { max-height: 280px; overflow: auto; background: #fff; border: 1px solid var(--line); padding: 10px; border-radius: 8px; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
 .patfield{display:flex;gap:6px}.patfield input{flex:1;min-width:0;font-family:ui-monospace,Consolas,monospace;font-size:12px}input:disabled{background:var(--surface-2);color:var(--ink-2);cursor:not-allowed}
+.panelcard .finish{border:0;box-shadow:none;padding:0;margin:0;max-width:none}
