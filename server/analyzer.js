@@ -108,7 +108,9 @@ function buildTasks({ type, sources, reqs, todos, stack }) {
   const names = sources.map((s) => s.name.toLowerCase());
   const has = (re) => names.some((n) => re.test(n));
 
-  if (type === 'new') {
+  const ticketOnly = sources.length > 0 && sources.every((s) => s.ticket);
+  if (ticketOnly) { /* no scaffolding tasks for pure ticket intake */ }
+  else if (type === 'new') {
     tasks.push(mkTask('Set up repository, folder structure and tooling', 'DevOps', 'High', 'Standard', 'Create the repo, branching strategy, linting/formatting and a README.'));
     tasks.push(mkTask('Design database schema from requirements', 'Database', 'High', 'Standard', 'Derive entities and relations from the extracted requirements.'));
   } else {
@@ -119,6 +121,23 @@ function buildTasks({ type, sources, reqs, todos, stack }) {
     if (!has(/(^|\/)\.gitignore$/)) tasks.push(mkTask('Add a .gitignore', 'General', 'Low', 'Gap analysis'));
   }
 
+  for (const s of sources.filter((s) => s.ticket)) {
+    const t = s.ticket;
+    const isBug = /bug|incident|defect|problem/i.test(t.type);
+    const body = [t.description, t.repro && `Repro steps:\n${t.repro}`, t.acceptance && `Acceptance / resolution:\n${t.acceptance}`, t.comments.length && `Latest comments:\n${t.comments.join('\n')}`].filter(Boolean).join('\n\n');
+    const sev = `${t.severity} ${t.priority}`;
+    const priority = /1 - critical|critical|1 - high|\b1\b|urgent/i.test(sev) ? 'High' : /\b2\b|high|medium/i.test(sev) ? 'Medium' : 'Low';
+    const cat = categorize(`${t.title} ${t.description}`);
+    const steps = isBug
+      ? ['Reproduce the issue using the steps above', 'Find the root cause', 'Implement the fix', 'Add/adjust a regression test', 'Verify in test environment and update the ticket']
+      : ['Clarify scope and acceptance criteria with the requester', 'Implement the change', 'Test against acceptance criteria', 'Update the ticket'];
+    tasks.push({
+      title: `[${t.system} ${t.key}] ${t.title}`.slice(0, 140), category: cat, priority, estimate_hrs: isBug ? 3 : 5,
+      source: `${t.system} ${t.type} ${t.key}${t.url ? ' — ' + t.url : ''}`,
+      details: `${t.type} · ${t.state}${t.assignedTo ? ' · ' + t.assignedTo : ''}\n\n${body || '(no description)'}\n\nSteps:\n${steps.map((x, i) => `${i + 1}. ${x}`).join('\n')}`,
+    });
+  }
+
   for (const r of reqs) {
     const cat = categorize(r.text);
     tasks.push(mkTask(r.text, cat, r.priority, `${r.file}${r.heading ? ' › ' + r.heading : ''}`, `Requirement from ${base(r.file)}${r.heading ? ` (section "${r.heading}")` : ''}.`));
@@ -127,8 +146,8 @@ function buildTasks({ type, sources, reqs, todos, stack }) {
     tasks.push({ title: `${t.kind}: ${t.text}`.slice(0, 140), category: categorize(t.text), priority: t.kind === 'FIXME' ? 'High' : 'Low', estimate_hrs: 1, source: `${t.file}:${t.line}`, details: `Found in code at ${t.file}, line ${t.line}.\n1. Review the surrounding code\n2. Fix or remove the comment` });
   }
 
-  tasks.push(mkTask('Write / update project documentation', 'General', 'Low', 'Standard'));
-  if (type === 'new') tasks.push(mkTask('Set up CI/CD and a first deployment', 'DevOps', 'Medium', 'Standard'));
+  if (!ticketOnly) tasks.push(mkTask('Write / update project documentation', 'General', 'Low', 'Standard'));
+  if (type === 'new' && !ticketOnly) tasks.push(mkTask('Set up CI/CD and a first deployment', 'DevOps', 'Medium', 'Standard'));
   const order = { High: 0, Medium: 1, Low: 2 };
   return tasks.sort((a, b) => order[a.priority] - order[b.priority]);
 }
@@ -164,6 +183,7 @@ ${inventory || '_none_'}
 ## Sources
 ${sources.slice(0, 200).map((s) => `- ${s.name} _(${s.origin})_`).join('\n') || '_none_'}
 
+${sources.some((s) => s.ticket) ? `## Tickets\n${sources.filter((s) => s.ticket).map((s) => { const t = s.ticket; return `### ${t.system} ${t.type} ${t.key}: ${t.title}\n- State: ${t.state} · Severity/Impact: ${t.severity || '-'} · Priority: ${t.priority || '-'}\n- Link: ${t.url}\n\n${t.description || '_no description_'}\n${t.repro ? `\n**Repro steps**\n${t.repro}\n` : ''}${t.acceptance ? `\n**Acceptance / resolution**\n${t.acceptance}\n` : ''}`; }).join('\n')}\n` : ''}
 ## Requirements
 ${reqs.length ? reqs.map((r, i) => `${i + 1}. **[${r.priority}]** ${r.text}  \n   _Source: ${r.file}${r.heading ? ' › ' + r.heading : ''}_`).join('\n') : '_No explicit requirement statements found. Add documents that use "shall / must / should" wording or a "Requirements" heading._'}
 

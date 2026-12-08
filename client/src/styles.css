@@ -42,3 +42,4 @@ table.grid { width:100%; border-collapse:collapse; }
 .grid tr.details td { background:#fafbfc; } .grid pre { margin:0; white-space:pre-wrap; font:inherit; color:#344054; }
 .pri { font-weight:600; } .pri.High { color:#c62828; } .pri.Medium { color:#b26a00; } .pri.Low { color:#2e7d32; }
 .empty { text-align:center; color:var(--mut); padding:20px !important; }
+.col{flex-direction:column;gap:8px}

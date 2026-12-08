@@ -8,9 +8,12 @@ export default function ProjectForm({ onScan, busy }) {
   const [pat, setPat] = useState('');
   const [files, setFiles] = useState([]);
   const [linkText, setLinkText] = useState('');
+  const [helix, setHelix] = useState({ user: '', pass: '', rest: '' });
   const [error, setError] = useState('');
 
   const links = linkText.split(/\s+/).filter(Boolean);
+  const hasHelix = links.some((l) => /\.onbmc\.com/i.test(l));
+  const hasAdoTicket = links.some((l) => /_workitems\/edit\/\d+/i.test(l));
 
   const submit = (e) => {
     e.preventDefault();
@@ -18,12 +21,17 @@ export default function ProjectForm({ onScan, busy }) {
     if (!name.trim()) return setError('Please enter a project name.');
     if (type === 'existing' && (!repoUrl.trim() || !pat.trim())) return setError('Existing project needs an Azure repo link and a PAT.');
     if (type === 'new' && !files.length && !links.length) return setError('Upload requirement files or paste at least one link.');
+    if (hasHelix && (!helix.user || !helix.pass)) return setError('Enter your Helix username and password to read Helix tickets.');
+    if (hasAdoTicket && !pat.trim()) return setError('Enter an Azure PAT (Work Items: Read) to read ADO tickets.');
     const fd = new FormData();
     fd.append('name', name);
     fd.append('projectType', type);
     fd.append('repoUrl', type === 'existing' ? repoUrl : '');
     fd.append('pat', pat);
     fd.append('links', JSON.stringify(links));
+    fd.append('helixUser', helix.user);
+    fd.append('helixPass', helix.pass);
+    fd.append('helixRestUrl', helix.rest);
     files.forEach((f) => fd.append('files', f));
     onScan(fd);
   };
@@ -60,16 +68,25 @@ export default function ProjectForm({ onScan, busy }) {
       <h2>2. Sources</h2>
       <DropZone files={files} onChange={setFiles} />
       <label>
-        Paste Azure links <small>(wiki pages, work items, files — one per line)</small>
-        <textarea rows={3} value={linkText} onChange={(e) => setLinkText(e.target.value)} placeholder="https://dev.azure.com/..." />
+        Paste ADO bug / Helix ticket / Azure links <small>(one per line)</small>
+        <textarea rows={3} value={linkText} onChange={(e) => setLinkText(e.target.value)} placeholder={"https://dev.azure.com/Org/Project/_workitems/edit/16526
+https://tenant-smartit.onbmc.com/smartit/app/#/incidentPV/AGG..."} />
       </label>
-      {type === 'new' && links.length > 0 && (
+      {type === 'new' && links.some((l) => !/\.onbmc\.com/i.test(l)) && (
         <label>
           PAT for Azure links <small>(optional)</small>
           <input type="password" value={pat} onChange={(e) => setPat(e.target.value)} autoComplete="off" />
         </label>
       )}
 
+      {hasHelix && (
+        <fieldset className="col">
+          <legend>Helix login <small>(used for this scan only, never stored)</small></legend>
+          <input placeholder="Helix username" value={helix.user} onChange={(e) => setHelix({ ...helix, user: e.target.value })} autoComplete="off" />
+          <input type="password" placeholder="Helix password" value={helix.pass} onChange={(e) => setHelix({ ...helix, pass: e.target.value })} autoComplete="off" />
+          <input placeholder="Helix REST URL (optional, e.g. https://tenant-restapi.onbmc.com)" value={helix.rest} onChange={(e) => setHelix({ ...helix, rest: e.target.value })} />
+        </fieldset>
+      )}
       {error && <div className="error">{error}</div>}
       <button className="primary" disabled={busy}>{busy ? 'Scanning…' : 'Scan & Generate Tasks'}</button>
     </form>

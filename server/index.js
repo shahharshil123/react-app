@@ -9,6 +9,7 @@ import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 import db from './db.js';
 import { analyze } from './analyzer.js';
 import { fetchAzureRepo, fetchLink } from './azure.js';
+import { parseWorkItemUrl, parseHelixUrl, fetchWorkItem, fetchHelix, ticketToText } from './tickets.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WORKSPACE = path.join(__dirname, 'workspace');
@@ -57,7 +58,19 @@ app.post('/api/scan', upload.array('files'), async (req, res) => {
       dbSources.push({ kind: 'azure-repo', name: repoUrl.trim(), size: files.length });
     }
     for (const l of links.filter((x) => x && x.trim())) {
-      const s = await fetchLink(l.trim(), pat?.trim(), warnings);
+      const url = l.trim();
+      if (parseWorkItemUrl(url) || parseHelixUrl(url)) {
+        try {
+          const t = parseWorkItemUrl(url)
+            ? await fetchWorkItem(url, pat?.trim())
+            : await fetchHelix(url, { username: req.body.helixUser, password: req.body.helixPass, restUrl: req.body.helixRestUrl });
+          const text = ticketToText(t);
+          sources.push({ name: `${t.system} #${t.key}`, text, size: text.length, origin: 'ticket', ticket: t });
+          dbSources.push({ kind: 'ticket', name: `${t.system} #${t.key}: ${t.title}`, size: text.length });
+        } catch (e) { warnings.push(`Ticket ${url}: ${e.message}`); }
+        continue;
+      }
+      const s = await fetchLink(url, pat?.trim(), warnings);
       if (s) sources.push(s);
       dbSources.push({ kind: 'link', name: l.trim(), size: s?.size || 0 });
     }
