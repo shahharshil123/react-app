@@ -24,7 +24,7 @@ export default function FinishPanel({ task, defaultPat = '' }) {
 
   const loadPipes = () => run('pipes', async () => {
     const r = await api.adoPipelines(task.id, pat);
-    setPipes(r.pipelines.map((p) => ({ ...p, selected: true })));
+    setPipes(r.pipelines.map((p) => ({ ...p, selected: !!p.suggested })));
   });
 
   const commitForm = (dryRun) => {
@@ -46,6 +46,7 @@ export default function FinishPanel({ task, defaultPat = '' }) {
       {err && <div className="error">{err}</div>}
 
       <h4>1. Commit the fix to each pipeline's branch</h4>
+      <p className="hint">Only pipelines matching the bug's area are pre-selected — tick any others deliberately.</p>
       <button type="button" onClick={loadPipes} disabled={!pat || busy}>{busy === 'pipes' ? 'Loading…' : 'Load pipelines'}</button>
       {pipes.length > 0 && (
         <table className="grid mini">

@@ -71,11 +71,14 @@ export function adoRoutes(upload) {
     const { pat } = req.body;
     if (!pat) throw new Error('PAT is required (Build: Read, Code: Read).');
     const defs = (await ado(`${root(m.org, m.project)}/_apis/build/definitions?api-version=7.1&$top=200&includeAllProperties=true`, pat)).value || [];
+    // Suggest only pipelines whose name/repo matches the bug's area (e.g. MyClopay\Pricing) — never all by default
+    const key = (m.area || '').split('\\').pop().toLowerCase();
     const out = [];
     for (const d of defs) {
       const repo = d.repository || {};
       if (repo.type !== 'TfsGit') continue; // only Azure Repos can be pushed to through this API
       out.push({
+        suggested: !!key && key !== m.project.toLowerCase() && `${d.name} ${repo.name}`.toLowerCase().includes(key),
         id: d.id, name: d.name, repoId: repo.id, repoName: repo.name,
         branch: (repo.defaultBranch || 'refs/heads/main').replace('refs/heads/', ''),
       });
