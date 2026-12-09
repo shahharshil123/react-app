@@ -51,4 +51,7 @@ if (!cols.includes('kind')) db.exec("ALTER TABLE tasks ADD COLUMN kind TEXT NOT 
 if (!cols.includes('ado_id')) db.exec('ALTER TABLE tasks ADD COLUMN ado_id INTEGER');
 if (!cols.includes('ado_state')) db.exec('ALTER TABLE tasks ADD COLUMN ado_state TEXT');
 
+const scols = db.prepare('PRAGMA table_info(sources)').all().map((c) => c.name);
+for (const [c, t] of [['skill', 'TEXT'], ['status', 'TEXT'], ['note', 'TEXT']]) if (!scols.includes(c)) db.exec(`ALTER TABLE sources ADD COLUMN ${c} ${t}`);
+
 export default db;

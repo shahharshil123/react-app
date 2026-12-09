@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import SkillBadge, { fileSkillId } from './SkillBadge.jsx';
 
 // Recursively read a dropped folder (webkitGetAsEntry) into File objects.
 async function readEntry(entry) {
@@ -13,7 +14,7 @@ async function readEntry(entry) {
   return (await Promise.all(all.filter((e) => !/^(node_modules|\.git)$/.test(e.name)).map(readEntry))).flat();
 }
 
-export default function DropZone({ files, onChange }) {
+export default function DropZone({ files, onChange, rules }) {
   const [over, setOver] = useState(false);
   const input = useRef();
 
@@ -52,6 +53,7 @@ export default function DropZone({ files, onChange }) {
           {files.map((f, i) => (
             <li key={i}>
               <span title={f.name}>{f.name}</span>
+              {rules && <SkillBadge rules={rules} id={fileSkillId(rules, f.name)} />}
               <small>{(f.size / 1024).toFixed(1)} KB</small>
               <button type="button" className="link" onClick={() => onChange(files.filter((_, j) => j !== i))}>remove</button>
             </li>

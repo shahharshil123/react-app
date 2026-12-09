@@ -4,9 +4,9 @@ import multer from 'multer';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import mammoth from 'mammoth';
-import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 import db from './db.js';
+import { SKILLS, URL_RULES, EXT_RULES, skillForFile, classifyUrl } from './skills.js';
+import { readFileBySkill } from './readers.js';
 import { adoRoutes } from './ado-write.js';
 import { taskRoutes } from './ado-tasks.js';
 import { getSettings, saveSettings, resolvePat } from './settings.js';
@@ -25,15 +25,10 @@ app.use(express.json());
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 300 } });
 
 async function readUpload(f) {
-  // Browsers send folder-drops with relative paths in the field metadata; originalname is enough here.
   const name = Buffer.from(f.originalname, 'latin1').toString('utf8');
-  const e = name.split('.').pop().toLowerCase();
-  let text = '';
-  if (e === 'docx') text = (await mammoth.extractRawText({ buffer: f.buffer })).value;
-  else if (e === 'pdf') text = (await pdfParse(f.buffer)).text;
-  else if (/\.(xlsx?|png|jpe?g|gif|zip|exe|dll|bin)$/i.test(name)) return { name, text: '', size: f.size, origin: 'upload', skipped: true };
-  else text = f.buffer.toString('utf8');
-  return { name, text, size: f.size, origin: 'upload' };
+  const skill = skillForFile(name);
+  const r = await readFileBySkill(skill, name, f.buffer);
+  return { name, text: r.text || '', size: f.size, origin: 'upload', skill, skipped: r.skipped };
 }
 
 // One request does everything: collects sources, scans, stores. The PAT lives only in this request.
@@ -51,16 +46,16 @@ app.post('/api/scan', upload.array('files'), async (req, res) => {
     const sources = [];
     const dbSources = [];
     for (const f of req.files || []) {
-      const s = await readUpload(f).catch((e) => { warnings.push(`Could not read ${f.originalname}: ${e.message}`); return null; });
+      const s = await readUpload(f).catch((e) => { warnings.push(`Could not read ${f.originalname}: ${e.message}`); dbSources.push({ kind: 'upload', name: f.originalname, size: f.size, skill: skillForFile(f.originalname), status: 'failed', note: e.message }); return null; });
       if (!s) continue;
-      if (s.skipped) warnings.push(`Skipped unsupported file ${s.name}`);
+      if (s.skipped) warnings.push(`${s.name}: ${s.skipped}`);
       else sources.push(s);
-      dbSources.push({ kind: 'upload', name: s.name, size: s.size });
+      dbSources.push({ kind: 'upload', name: s.name, size: s.size, skill: s.skill, status: s.skipped ? 'skipped' : 'read', note: s.skipped || '' });
     }
     if (repoUrl?.trim()) {
       const files = await fetchAzureRepo(repoUrl.trim(), pat?.trim(), warnings);
       sources.push(...files);
-      dbSources.push({ kind: 'azure-repo', name: repoUrl.trim(), size: files.length });
+      dbSources.push({ kind: 'azure-repo', name: repoUrl.trim(), size: files.length, skill: 'web-crawl', status: 'read', note: `ADO repo · ${files.length} files` });
     }
     for (const l of links.filter((x) => x && x.trim())) {
       const url = l.trim();
@@ -71,13 +66,13 @@ app.post('/api/scan', upload.array('files'), async (req, res) => {
             : await fetchHelix(url, { username: req.body.helixUser, password: req.body.helixPass, restUrl: req.body.helixRestUrl, token: req.body.helixToken });
           const text = ticketToText(t);
           sources.push({ name: `${t.system} #${t.key}`, text, size: text.length, origin: 'ticket', ticket: t });
-          dbSources.push({ kind: 'ticket', name: `${t.system} #${t.key}: ${t.title}`, size: text.length });
-        } catch (e) { warnings.push(`Ticket ${url}: ${e.message}`); }
+          dbSources.push({ kind: 'ticket', name: `${t.system} #${t.key}: ${t.title}`, size: text.length, skill: 'web-crawl', status: 'read', note: classifyUrl(url).label });
+        } catch (e) { warnings.push(`Ticket ${url}: ${e.message}`); dbSources.push({ kind: 'ticket', name: url, size: 0, skill: 'web-crawl', status: 'failed', note: e.message }); }
         continue;
       }
       const s = await fetchLink(url, pat?.trim(), warnings);
       if (s) sources.push(s);
-      dbSources.push({ kind: 'link', name: l.trim(), size: s?.size || 0 });
+      dbSources.push({ kind: 'link', name: l.trim(), size: s?.size || 0, skill: 'web-crawl', status: s ? 'read' : 'failed', note: classifyUrl(url).label });
     }
     if (!sources.length) return res.status(400).json({ error: 'Nothing to scan — add files, Azure links or a repo.', warnings });
 
@@ -93,8 +88,8 @@ app.post('/api/scan', upload.array('files'), async (req, res) => {
     const tx = db.transaction(() => {
       const pid = db.prepare('INSERT INTO projects (name,type,repo_url,summary) VALUES (?,?,?,?)')
         .run(name.trim(), projectType, repoUrl?.trim() || null, result.summary).lastInsertRowid;
-      const si = db.prepare('INSERT INTO sources (project_id,kind,name,size) VALUES (?,?,?,?)');
-      dbSources.forEach((s) => si.run(pid, s.kind, s.name, s.size));
+      const si = db.prepare('INSERT INTO sources (project_id,kind,name,size,skill,status,note) VALUES (?,?,?,?,?,?,?)');
+      dbSources.forEach((s) => si.run(pid, s.kind, s.name, s.size, s.skill || null, s.status || 'read', s.note || null));
       const ti = db.prepare('INSERT INTO tasks (project_id,title,details,category,priority,estimate_hrs,source,meta,kind) VALUES (?,?,?,?,?,?,?,?,?)');
       result.tasks.forEach((t) => ti.run(pid, t.title, t.details, t.category, t.priority, t.estimate_hrs, t.source, t.meta ? JSON.stringify(t.meta) : null, t.kind || 'task'));
       return pid;
@@ -112,6 +107,9 @@ app.post('/api/scan', upload.array('files'), async (req, res) => {
     res.status(500).json({ error: e.message, warnings });
   }
 });
+
+// Which skill reads which input (the UI uses this to label files and links)
+app.get('/api/skills', (_req, res) => res.json({ skills: SKILLS, urlRules: URL_RULES, extRules: EXT_RULES }));
 
 app.get('/api/projects', (_req, res) =>
   res.json(db.prepare('SELECT id,name,type,summary,created_at FROM projects ORDER BY id DESC').all()));

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import DropZone from './DropZone.jsx';
+import SkillBadge, { SkillSummary, fileSkillId, urlRuleOf } from './SkillBadge.jsx';
 import RepoPicker from './RepoPicker.jsx';
 
-export default function ProjectForm({ onScan, busy, hasPat, adoProject }) {
+export default function ProjectForm({ onScan, busy, hasPat, adoProject, rules }) {
   const [type, setType] = useState('new');
   const [repoUrl, setRepoUrl] = useState('');
   const [manual, setManual] = useState(false);
@@ -66,11 +67,18 @@ export default function ProjectForm({ onScan, busy, hasPat, adoProject }) {
       )}
 
       <h2>2. Sources</h2>
-      <DropZone files={files} onChange={setFiles} />
+      <DropZone files={files} onChange={setFiles} rules={rules} />
       <label>
         Paste ADO bug / Helix ticket / Azure links <small>(one per line)</small>
         <textarea rows={3} value={linkText} onChange={(e) => setLinkText(e.target.value)} placeholder={"https://dev.azure.com/Org/Project/_workitems/edit/16526 https://tenant-smartit.onbmc.com/smartit/app/#/incidentPV/AGG..."} />
       </label>
+      {links.length > 0 && rules && (
+        <ul className="filelist">
+          {links.map((l, i) => (
+            <li key={i}><span title={l}>{l}</span><SkillBadge rules={rules} id="web-crawl" extra={urlRuleOf(rules, l)?.label} /></li>
+          ))}
+        </ul>
+      )}
 
       {hasHelix && (
         <fieldset className="col">
@@ -81,6 +89,7 @@ export default function ProjectForm({ onScan, busy, hasPat, adoProject }) {
           <input placeholder="Helix REST URL (optional, e.g. https://tenant-restapi.onbmc.com)" value={helix.rest} onChange={(e) => setHelix({ ...helix, rest: e.target.value })} />
         </fieldset>
       )}
+      {rules && <SkillSummary rules={rules} ids={[...files.map((x) => fileSkillId(rules, x.name)), ...links.map(() => 'web-crawl'), ...(type === 'existing' && repoUrl ? ['web-crawl'] : [])]} />}
       {error && <div className="error">{error}</div>}
       <button className="primary" disabled={busy}>{busy ? 'Scanning…' : 'Scan & Generate Tasks'}</button>
     </form>

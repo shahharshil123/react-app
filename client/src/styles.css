@@ -144,3 +144,8 @@ details summary { cursor: pointer; font-weight: 600; }
 .diff pre { max-height: 280px; overflow: auto; background: #fff; border: 1px solid var(--line); padding: 10px; border-radius: 8px; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
 .patfield{display:flex;gap:6px}.patfield input{flex:1;min-width:0;font-family:ui-monospace,Consolas,monospace;font-size:12px}input:disabled{background:var(--surface-2);color:var(--ink-2);cursor:not-allowed}
 .panelcard .finish{border:0;box-shadow:none;padding:0;margin:0;max-width:none}
+
+.skillbadge{display:inline-block;padding:1px 9px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap;background:#eef2f8;color:var(--ink-2)}
+.sk-web-crawl{background:#e6f6ee;color:#0f7b4d}.sk-images{background:#fdeef8;color:#a1237a}.sk-office{background:#eaf1ff;color:#0847c2}.sk-pdf{background:#fdecec;color:#c0262d}.sk-text{background:#f1f5f9;color:#475569}
+.status{font-size:12px;font-weight:600;padding:1px 8px;border-radius:6px}.st-read{background:var(--ok-soft);color:var(--ok)}.st-skipped{background:var(--warn-soft);color:var(--warn)}.st-failed{background:var(--bad-soft);color:var(--bad)}
+.filelist li .skillbadge{flex:none}

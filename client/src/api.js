@@ -31,3 +31,5 @@ export const adoProjects = () => fetch('/api/ado-projects').then(json);
 
 export const adoRepos = (project) => fetch(`/api/ado-repos?project=${encodeURIComponent(project)}`).then(json);
 export const adoBranches = (project, repoId) => fetch(`/api/ado-branches?project=${encodeURIComponent(project)}&repoId=${encodeURIComponent(repoId)}`).then(json);
+
+export const getSkills = () => fetch('/api/skills').then(json);

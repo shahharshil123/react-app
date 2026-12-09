@@ -6,12 +6,14 @@ import AdoSync from './components/AdoSync.jsx';
 import CodePanel from './components/CodePanel.jsx';
 import FinishPanel from './components/FinishPanel.jsx';
 import SettingsBar from './components/SettingsBar.jsx';
+import SkillBadge from './components/SkillBadge.jsx';
 import * as api from './api.js';
 
 export default function App() {
   const [projects, setProjects] = useState([]);
   const [current, setCurrent] = useState(null); // {project, tasks, sources}
   const [selectedBug, setSelectedBug] = useState(null);
+  const [rules, setRules] = useState(null); // skill registry from the server
   const [fixes, setFixes] = useState({}); // bugId -> { changes, branch } pushed by Implement fix
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -19,6 +21,7 @@ export default function App() {
   const [settings, setSettings] = useState({ adoBaseUrl: '', hasPat: false, patHint: '' });
   const [typedPat, setTypedPat] = useState('');
   const [adoProject, setAdoProject] = useState(() => localStorage.getItem('adoProject') || '');
+  useEffect(() => { api.getSkills().then(setRules).catch(() => {}); }, []);
   useEffect(() => { api.getSettings().then(setSettings).catch(() => {}); }, []);
   const pickProject = (v) => { setAdoProject(v); localStorage.setItem('adoProject', v); };
   // '__saved__' tells the server to use the stored PAT
@@ -83,7 +86,7 @@ export default function App() {
         </aside>
 
         <main>
-          <ProjectForm onScan={scan} busy={busy} hasPat={settings.hasPat} adoProject={adoProject} />
+          <ProjectForm onScan={scan} busy={busy} hasPat={settings.hasPat} adoProject={adoProject} rules={rules} />
           {error && <div className="error">{error}</div>}
           {warnings.length > 0 && <div className="warn">{warnings.map((w, i) => <div key={i}>⚠ {w}</div>)}</div>}
 
@@ -92,6 +95,21 @@ export default function App() {
               <div className="card">
                 <h2>{current.project.name}</h2>
                 <p>{current.project.summary}</p>
+                {current.sources.length > 0 && (
+                  <details open>
+                    <summary>Sources &amp; skills used ({current.sources.length})</summary>
+                    <table className="grid mini">
+                      <thead><tr><th>Source</th><th>Skill</th><th>Status</th><th>Note</th></tr></thead>
+                      <tbody>{current.sources.map((s) => (
+                        <tr key={s.id}>
+                          <td className="src" title={s.name}>{s.name}</td>
+                          <td>{s.skill ? <SkillBadge rules={rules} id={s.skill} /> : '—'}</td>
+                          <td><span className={`status st-${s.status || 'read'}`}>{s.status || 'read'}</span></td>
+                          <td>{s.note || ''}</td>
+                        </tr>))}</tbody>
+                    </table>
+                  </details>
+                )}
                 <p className="mdlinks">
                   Reference files:&nbsp;
                   <a href={`/api/projects/${current.project.id}/md/analysis`} target="_blank" rel="noreferrer">PROJECT_ANALYSIS.md</a> ·{' '}

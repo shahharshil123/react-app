@@ -19,6 +19,8 @@ project-analyzer/
 ├─ server/                    Express + SQLite (better-sqlite3), ESM
 │  ├─ index.js                routes: scan, projects, tasks, settings, ADO lookups
 │  ├─ analyzer.js             heuristic analysis → tasks + markdown
+│  ├─ skills.js               skill registry: extension/URL → skill (served by GET /api/skills)
+│  ├─ readers.js              file readers per skill (docx, xlsx, pptx, pdf, images via Claude vision)
 │  ├─ azure.js                read ADO repos / generic links
 │  ├─ tickets.js              ADO work items + BMC Helix tickets
 │  ├─ ado-write.js            update bug, list pipelines, commit to pipeline branches
@@ -27,13 +29,14 @@ project-analyzer/
 │  ├─ db.js                   schema + lightweight migrations
 │  ├─ data/                   app.db, settings.json   (git-ignored)
 │  └─ workspace/              generated PROJECT_ANALYSIS.md / TASKS.md (git-ignored)
-├─ .claude/skills/requirements-to-ado-tasks/   Claude Code skill (SKILL.md + reference/document-types.md)
+├─ .claude/skills/            Claude Code skills: requirements-to-ado-tasks (orchestrator),
+│                             crawl-web-links, read-images, read-office-documents, read-pdf-documents
 └─ docs/                      this documentation
 ```
 
 ## Data model (SQLite)
 - **projects** — id, name, type (`new|existing`), repo_url, summary, created_at
-- **sources** — project_id, kind (`upload|azure-repo|link|ticket`), name, size
+- **sources** — project_id, kind (`upload|azure-repo|link|ticket`), name, size, `skill` (`web-crawl|images|office|pdf|text`), `status` (`read|skipped|failed`), `note`
 - **tasks** — project_id, title, details, category, priority, estimate_hrs, source, done, planned_date, `kind` (`task|bug`), `meta` (JSON: ticket/ADO identity), `ado_id`, `ado_state`
 
 Bugs are rows with `kind='bug'`; the UI splits them from tasks.
@@ -58,3 +61,14 @@ Bugs are rows with `kind='bug'`; the UI splits them from tasks.
 
 ## Skill: requirements-to-ado-tasks
 A project skill in `.claude/skills/`. Claude reads the uploaded documents in full, crawls links through `POST /api/crawl`, designs tasks, previews with `POST /api/ado/work-items` (`dryRun`), and creates them only after the user confirms. The PAT stays server-side. When a new document type or layout is met, the skill appends a pattern entry to `reference/document-types.md` and logs the change in `SKILL.md`.
+
+## Skills by category
+| Skill id (UI) | Claude Code skill | Handles | In-app reader |
+|---|---|---|---|
+| `web-crawl` Website crawling | `crawl-web-links` | Helix, ADO work items/repos, web pages | `tickets.js`, `azure.js` |
+| `images` Image reading | `read-images` | .png .jpg .jpeg .webp | Claude vision (needs `ANTHROPIC_API_KEY`) |
+| `office` Word / Excel / PowerPoint | `read-office-documents` | .doc .docx .xlsx .ppt .pptx | mammoth, exceljs, jszip; legacy binary formats skipped |
+| `pdf` PDF reading | `read-pdf-documents` | .pdf | pdf-parse (scanned PDFs need the skill's image fallback) |
+| `text` Text & code | — | .md .txt .csv, code | UTF-8 read |
+
+`server/skills.js` is the single source of truth for the mapping; the UI fetches it from `GET /api/skills`, so a new extension is added in one place.

@@ -6,8 +6,9 @@ All routes are under `/api`. JSON requests that omit `pat` (or send `"__saved__"
 | Method | Path | Purpose |
 |---|---|---|
 | POST | `/scan` | multipart: `projectType`, `repoUrl`, `links` (JSON array), `files[]`, Helix fields (`helixUser`, `helixPass`, `helixToken`, `helixRestUrl`). Returns `{ projectId, warnings }` |
+| GET | `/skills` | skill registry: `{ skills[{id,name,claudeSkill,handles}], urlRules[{pattern,label,skill}], extRules{ext:skillId} }` — the UI uses it to label files and links |
 | GET | `/projects` | list projects |
-| GET | `/projects/:id` | project + tasks (incl. bugs) + sources |
+| GET | `/projects/:id` | project + tasks (incl. bugs) + sources (each with `skill`, `status` read|skipped|failed, `note`) |
 | DELETE | `/projects/:id` | delete project and its tasks |
 | GET | `/projects/:id/md/:file` | `analysis` or `tasks` markdown |
 | PATCH | `/tasks/:id` | `{ done?, planned_date? }` |

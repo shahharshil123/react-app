@@ -3,6 +3,10 @@
 Newest first. Update this file with every change (see [CLAUDE.md](CLAUDE.md)).
 
 ## 2026-12-09
+- **Skills by category:** `crawl-web-links`, `read-images`, `read-office-documents`, `read-pdf-documents` (Claude Code skills, each self-updating); `requirements-to-ado-tasks` now delegates to them.
+- **UI shows the skill used:** every uploaded file and pasted link gets a skill badge, a "Skills that will be used" summary appears before scanning, and the project card lists each source with its skill, status (read/skipped/failed) and note.
+- Scan now reads `.xlsx` (every sheet/row), `.pptx` (slides + notes) and `.docx`; images are transcribed with Claude vision when `ANTHROPIC_API_KEY` is set; legacy `.doc/.xls/.ppt` are skipped with a re-save hint.
+- New `GET /api/skills`; `sources` table gained `skill`, `status`, `note`.
 - **Skill `requirements-to-ado-tasks`** (`.claude/skills/`): reads uploaded documents line by line, crawls ADO/Helix links, designs tasks, previews and creates them in ADO after confirmation; extends its own `reference/document-types.md` when a new document type appears.
 - New endpoints `POST /api/crawl` (read an ADO work item / Helix ticket / link with saved credentials) and `POST /api/ado/work-items` (create work items from a list, with dry run).
 - Added project documentation: README, USER_GUIDE, ARCHITECTURE, API, CHANGELOG, CLAUDE.md.

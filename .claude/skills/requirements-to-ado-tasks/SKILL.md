@@ -7,6 +7,16 @@ description: Use when the user uploads or points to requirement documents (BRD, 
 
 Turn whatever the client gave us into a reviewed set of Azure DevOps tasks. Quality comes from reading **everything, line by line**, not from skimming or keyword matching.
 
+Reading is delegated to one skill per input category. **Always name the skill you are using for each input** (the app shows the same labels in its UI):
+
+| Input | Skill |
+|---|---|
+| URLs — Helix, ADO work items/repos, web pages | `crawl-web-links` |
+| Images — .png .jpg .jpeg .webp | `read-images` |
+| Word / Excel / PowerPoint — .doc .docx .xlsx .ppt .pptx | `read-office-documents` |
+| PDF — .pdf | `read-pdf-documents` |
+| Markdown / text / CSV / code | read directly (`Read`), line by line |
+
 Companion files:
 - [reference/document-types.md](reference/document-types.md) — how to read each document type, what to extract, pitfalls. **Living file — you extend it (see step 8).**
 - The Project Analyzer app (`d:\React\project-analyzer`, server on `http://localhost:4000`) supplies crawl + create endpoints that use the saved ADO PAT server-side.
@@ -24,6 +34,7 @@ Companion files:
 List every input: each file (path, type, size/pages) and each URL. Classify each against `reference/document-types.md`. Anything unclassified → note it; you will add it in step 8.
 
 ### 2. Read every file completely, line by line
+Follow the category skill for each file (table above); this section is the common minimum.
 - Text/markdown/CSV: `Read` the whole file; for files over ~2000 lines read in consecutive chunks with `offset`/`limit` until the end. Do not stop early.
 - PDF: `Read` with `pages` in chunks of ≤20 until the last page.
 - DOCX/PPTX/XLSX: extract the text first (see the reference file for the exact method), then read the full extraction. Include tables, headers/footers, comments and tracked changes.
@@ -32,6 +43,7 @@ Keep a running **ledger** while reading: `id | source (file:line/page/section) |
 At the end, state which files were read completely and anything that could not be read.
 
 ### 3. Crawl links
+Use the `crawl-web-links` skill. In short:
 For each ADO/Helix/other URL call the app (the server must be running; if it is not, ask the user to start `npm run dev`):
 ```
 POST http://localhost:4000/api/crawl     {"url": "<link>"}      → { kind, text, ticket? }
@@ -82,4 +94,5 @@ Do this:
 If nothing new appeared, say "no new document types" and leave the skill unchanged.
 
 ## Change log
+- 2026-12-09 — Delegates reading to category skills (crawl-web-links, read-images, read-office-documents, read-pdf-documents) and names the skill used per input.
 - 2026-12-09 — Initial version: line-by-line reading, link crawling, task design, preview/confirm gate, self-update step.

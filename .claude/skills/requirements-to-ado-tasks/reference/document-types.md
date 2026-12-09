@@ -1,6 +1,6 @@
 # Document types — how to read them
 
-Living reference for the `requirements-to-ado-tasks` skill. **Extend it whenever a new type or layout shows up** (step 8 of SKILL.md). Patterns only — no client content, names or credentials.
+Living reference for the `requirements-to-ado-tasks` skill. Detailed per-category procedures live in the category skills (`crawl-web-links`, `read-images`, `read-office-documents`, `read-pdf-documents`); this file is the quick index. **Extend it whenever a new type or layout shows up** (step 8 of SKILL.md). Patterns only — no client content, names or credentials.
 
 Format of an entry: **Recognise it by** · **How to read** · **What to extract** · **Pitfalls**.
 

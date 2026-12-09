@@ -9,7 +9,7 @@ A local web app (React + Express + SQLite) that turns **client requirement docum
 | [docs/API.md](docs/API.md) | Every HTTP endpoint |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, newest first |
 | [CLAUDE.md](CLAUDE.md) | Rules for keeping these docs current |
-| [.claude/skills/requirements-to-ado-tasks](.claude/skills/requirements-to-ado-tasks/SKILL.md) | Claude Code skill: documents/links → reviewed ADO tasks |
+| [.claude/skills/](.claude/skills/) | Claude Code skills: `requirements-to-ado-tasks` plus one reader per category — `crawl-web-links`, `read-images`, `read-office-documents`, `read-pdf-documents` |
 
 ## Two workflows
 1. **New requirement** — upload documents → scan → tasks → create them in ADO → fetch back → plan the day → *Implement this task* (propose code, push to a branch, update the ADO task).
@@ -28,7 +28,7 @@ Then, at the top of the page, enter your **ADO base URL** (e.g. `https://dev.azu
 | Setting | Where | Notes |
 |---|---|---|
 | ADO base URL + PAT | Top bar → *Save as default* | Stored in `server/data/settings.json` (git-ignored, plain text) |
-| `ANTHROPIC_API_KEY` | Server environment | Needed for *Implement fix / Implement this task* |
+| `ANTHROPIC_API_KEY` | Server environment | Needed for *Implement fix / Implement this task* and for reading images |
 | `CODEGEN_MODEL` | Server environment (optional) | Defaults to `claude-sonnet-5-5` |
 | `HELIX_REST_URL`, `HELIX_TOKEN` | Server environment (optional) | Helix REST host / AR-JWT token |
 | `PORT` | Server environment (optional) | Defaults to 4000 |

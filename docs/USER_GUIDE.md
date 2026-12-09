@@ -13,6 +13,17 @@ The green badge in the header shows *ADO connected* once the URL and PAT are sav
 
 Paste ADO bug links (`…/_workitems/edit/<id>`) or Helix links in the links box, one per line. Press **Scan & Generate Tasks**. The project name is derived automatically (repo name → ticket → first file).
 
+### Which skill reads what
+Every file and link shows a coloured **skill badge** as soon as you add it, with a *Skills that will be used* summary above the Scan button. After the scan, the project card lists each source with its skill, status (read / skipped / failed) and a note.
+
+| Badge | Reads |
+|---|---|
+| Website crawling | Helix tickets, ADO work items, ADO repos, web pages |
+| Image reading | .png .jpg .jpeg .webp (needs `ANTHROPIC_API_KEY`; otherwise *skipped*) |
+| Word / Excel / PowerPoint | .docx, .xlsx (all sheets/rows), .pptx (slides + notes); legacy .doc/.xls/.ppt are skipped — re-save in the modern format |
+| PDF reading | .pdf (scanned PDFs have no text) |
+| Text & code | .md .txt .csv and source files |
+
 ### What a scan produces
 | You provide | Result |
 |---|---|
