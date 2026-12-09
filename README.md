@@ -9,6 +9,7 @@ A local web app (React + Express + SQLite) that turns **client requirement docum
 | [docs/API.md](docs/API.md) | Every HTTP endpoint |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, newest first |
 | [CLAUDE.md](CLAUDE.md) | Rules for keeping these docs current |
+| [.claude/skills/requirements-to-ado-tasks](.claude/skills/requirements-to-ado-tasks/SKILL.md) | Claude Code skill: documents/links → reviewed ADO tasks |
 
 ## Two workflows
 1. **New requirement** — upload documents → scan → tasks → create them in ADO → fetch back → plan the day → *Implement this task* (propose code, push to a branch, update the ADO task).

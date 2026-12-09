@@ -28,6 +28,8 @@ All routes are under `/api`. JSON requests that omit `pat` (or send `"__saved__"
 | POST | `/ado/tasks/:id/pipelines` | list pipelines + `suggested` flag |
 | POST | `/ado/tasks/:id/commit` | multipart: `targets`, `paths`, `files[]`, `message`, `dryRun` |
 | POST | `/ado/projects/:pid/create-tasks` | `adoProjectUrl, workItemType, tags, taskIds, dryRun` |
+| POST | `/ado/work-items` | `adoProjectUrl, workItemType, tags, areaPath, iterationPath, items[{title, description, priority, estimate_hrs, source}], dryRun` — creates work items from a list (max 100); returns `[{title, adoId, url, ok}]` |
+| POST | `/crawl` | `{ url, helixUser?, helixPass?, helixToken?, helixRestUrl? }` → `{ kind: ado-work-item|helix-ticket|link, text, ticket? }` — read-only, uses the saved PAT |
 | POST | `/ado/projects/:pid/fetch-tasks` | `adoProjectUrl, scope: tag\|mine` |
 
 ## Code generation

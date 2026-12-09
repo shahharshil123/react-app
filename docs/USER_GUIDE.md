@@ -39,6 +39,9 @@ The ADO sync and Tasks cards only appear when the scan produced tasks.
    - *1. Promote the fix to pipeline branches (optional)* — load pipelines (only those matching the bug's area are pre-selected), preview, confirm, **Commit**.
    - *2. Update the bug* — defaults: assignee = bug creator, State = **Fixed**, ETA = today, Management Status = Green, plus a Discussion comment. **Preview**, tick confirm, **Update bug**.
 
+## 4b. Claude skill: requirements-to-ado-tasks
+In Claude Code, open this project and say e.g. *"Create ADO tasks from these documents"* with the files (or ADO/Helix links). The skill reads every file line by line, crawls the links, shows a task preview (plus bugs found, open questions, contradictions) and asks for confirmation before creating the tasks in ADO. The Project Analyzer server must be running (`npm run dev`). When it meets a new kind of document it adds that pattern to `.claude/skills/requirements-to-ado-tasks/reference/document-types.md`.
+
 ## 5. Helix tickets
 Helix REST needs either a Remedy/API account (username + password) or an AR-JWT token; SSO-only logins are rejected. Enter these in the Helix block that appears when a Helix link is pasted.
 

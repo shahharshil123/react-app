@@ -6,8 +6,8 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import db from './db.js';
 import { ado, root } from './ado-write.js';
-import { basic, stripHtml } from './tickets.js';
-import { fetchAzureRepo, parseAzureRepoUrl } from './azure.js';
+import { basic, stripHtml, parseWorkItemUrl, parseHelixUrl, fetchWorkItem, fetchHelix, ticketToText } from './tickets.js';
+import { fetchAzureRepo, parseAzureRepoUrl, fetchLink } from './azure.js';
 
 const enc = encodeURIComponent;
 const ZERO = '0'.repeat(40);
@@ -108,6 +108,23 @@ async function loadRepo(repo, pat, warnings) {
   return files.map((f) => ({ name: f.name, text: f.text }));
 }
 
+// JSON-patch operations that create one ADO work item from { title, details, priority, estimate_hrs, source }
+function buildWorkItemOps(t, { workItemType, tags, areaPath, iterationPath }) {
+  const ops = [
+    { op: 'add', path: '/fields/System.Title', value: t.title.slice(0, 250) },
+    { op: 'add', path: '/fields/System.Description', value: `<div>${esc(t.details).replace(/\n/g, '<br>')}</div><p><i>Source: ${esc(t.source)}</i></p>` },
+    { op: 'add', path: '/fields/Microsoft.VSTS.Common.Priority', value: PRIORITY[t.priority] || 2 },
+    { op: 'add', path: '/fields/System.Tags', value: ['ProjectAnalyzer', tags].filter(Boolean).join('; ') },
+  ];
+  if (/task/i.test(workItemType) && t.estimate_hrs) {
+    ops.push({ op: 'add', path: '/fields/Microsoft.VSTS.Scheduling.OriginalEstimate', value: t.estimate_hrs });
+    ops.push({ op: 'add', path: '/fields/Microsoft.VSTS.Scheduling.RemainingWork', value: t.estimate_hrs });
+  }
+  if (areaPath) ops.push({ op: 'add', path: '/fields/System.AreaPath', value: areaPath });
+  if (iterationPath) ops.push({ op: 'add', path: '/fields/System.IterationPath', value: iterationPath });
+  return ops;
+}
+
 export function taskRoutes() {
   const r = express.Router();
   const wrap = (fn) => (req, res) => fn(req, res).catch((e) => res.status(400).json({ error: e.message }));
@@ -121,21 +138,7 @@ export function taskRoutes() {
     const rows = db.prepare('SELECT * FROM tasks WHERE project_id=? AND kind=\'task\' AND ado_id IS NULL').all(req.params.pid)
       .filter((t) => !taskIds || taskIds.includes(t.id));
     if (!rows.length) throw new Error('No tasks left to create (all already exist in ADO).');
-    const build = (t) => {
-      const ops = [
-        { op: 'add', path: '/fields/System.Title', value: t.title.slice(0, 250) },
-        { op: 'add', path: '/fields/System.Description', value: `<div>${esc(t.details).replace(/\n/g, '<br>')}</div><p><i>Source: ${esc(t.source)}</i></p>` },
-        { op: 'add', path: '/fields/Microsoft.VSTS.Common.Priority', value: PRIORITY[t.priority] || 2 },
-        { op: 'add', path: '/fields/System.Tags', value: ['ProjectAnalyzer', tags].filter(Boolean).join('; ') },
-      ];
-      if (/task/i.test(workItemType) && t.estimate_hrs) {
-        ops.push({ op: 'add', path: '/fields/Microsoft.VSTS.Scheduling.OriginalEstimate', value: t.estimate_hrs });
-        ops.push({ op: 'add', path: '/fields/Microsoft.VSTS.Scheduling.RemainingWork', value: t.estimate_hrs });
-      }
-      if (areaPath) ops.push({ op: 'add', path: '/fields/System.AreaPath', value: areaPath });
-      if (iterationPath) ops.push({ op: 'add', path: '/fields/System.IterationPath', value: iterationPath });
-      return ops;
-    };
+    const build = (t) => buildWorkItemOps(t, { workItemType, tags, areaPath, iterationPath });
     if (dryRun) return res.json({ dryRun: true, target: `${p.org}/${p.project}`, workItemType, count: rows.length, items: rows.map((t) => ({ title: t.title, priority: PRIORITY[t.priority] || 2 })) });
     const results = [];
     for (const t of rows) {
@@ -147,6 +150,49 @@ export function taskRoutes() {
         db.prepare('UPDATE tasks SET ado_id=?, ado_state=?, meta=? WHERE id=?').run(wi.id, wi.fields?.['System.State'] || 'New', JSON.stringify(meta), t.id);
         results.push({ taskId: t.id, adoId: wi.id, ok: true });
       } catch (e) { results.push({ taskId: t.id, ok: false, error: e.message }); }
+    }
+    res.json({ results });
+  }));
+
+  // ----- 0. read one ADO work item / Helix ticket / link with the saved credentials (used by the skill to crawl links) -----
+  // Body: { url, helixUser?, helixPass?, helixToken?, helixRestUrl? } -> { kind, text, ticket? }
+  r.post('/crawl', wrap(async (req, res) => {
+    const { url, pat } = req.body;
+    if (!url) throw new Error('url is required.');
+    if (parseWorkItemUrl(url)) { const t = await fetchWorkItem(url, pat); return res.json({ kind: 'ado-work-item', text: ticketToText(t), ticket: t }); }
+    if (parseHelixUrl(url)) {
+      const t = await fetchHelix(url, { username: req.body.helixUser, password: req.body.helixPass, restUrl: req.body.helixRestUrl, token: req.body.helixToken });
+      return res.json({ kind: 'helix-ticket', text: ticketToText(t), ticket: t });
+    }
+    const warnings = [];
+    const l = await fetchLink(url, pat, warnings);
+    if (!l) throw new Error(warnings[0] || 'Could not read the link.');
+    res.json({ kind: 'link', text: l.text, warnings });
+  }));
+
+  // ----- 1b. create work items directly from a list (used by the requirements-to-ado-tasks skill) -----
+  // Body: { adoProjectUrl, workItemType, tags, areaPath, iterationPath, items: [{ title, description, priority, estimate_hrs, source }], dryRun }
+  r.post('/ado/work-items', wrap(async (req, res) => {
+    const { pat, adoProjectUrl, workItemType = 'Task', tags = '', areaPath, iterationPath, items, dryRun } = req.body;
+    if (!pat) throw new Error('No PAT saved — save one in the app first.');
+    const p = parseProjectUrl(adoProjectUrl);
+    if (!Array.isArray(items) || !items.length) throw new Error('items[] is required.');
+    if (items.length > 100) throw new Error('At most 100 items per call.');
+    const norm = items.map((i) => ({
+      title: String(i.title || '').trim(), details: String(i.description || ''), priority: i.priority || 'Medium',
+      estimate_hrs: Number(i.estimate_hrs) || 0, source: String(i.source || 'uploaded document'),
+    }));
+    if (norm.some((i) => !i.title)) throw new Error('Every item needs a title.');
+    if (dryRun) return res.json({ dryRun: true, target: `${p.org}/${p.project}`, workItemType, count: norm.length, items: norm.map((i) => ({ title: i.title, priority: PRIORITY[i.priority] || 2, estimate_hrs: i.estimate_hrs })) });
+    const results = [];
+    for (const t of norm) {
+      try {
+        const wi = await ado(`${root(p.org, p.project)}/_apis/wit/workitems/$${enc(workItemType)}?api-version=7.1`, pat, {
+          method: 'POST', headers: { 'Content-Type': 'application/json-patch+json' },
+          body: JSON.stringify(buildWorkItemOps(t, { workItemType, tags, areaPath, iterationPath })),
+        });
+        results.push({ title: t.title, adoId: wi.id, url: workItemUrl(p, wi.id), ok: true });
+      } catch (e) { results.push({ title: t.title, ok: false, error: e.message }); }
     }
     res.json({ results });
   }));

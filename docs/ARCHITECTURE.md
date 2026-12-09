@@ -27,6 +27,7 @@ project-analyzer/
 │  ├─ db.js                   schema + lightweight migrations
 │  ├─ data/                   app.db, settings.json   (git-ignored)
 │  └─ workspace/              generated PROJECT_ANALYSIS.md / TASKS.md (git-ignored)
+├─ .claude/skills/requirements-to-ado-tasks/   Claude Code skill (SKILL.md + reference/document-types.md)
 └─ docs/                      this documentation
 ```
 
@@ -54,3 +55,6 @@ Bugs are rows with `kind='bug'`; the UI splits them from tasks.
 - PAT stored in plain text in `server/data/settings.json` (git-ignored). Requests that send no PAT (or `__saved__`) use it server-side.
 - `GET /api/settings` returns the saved PAT to the UI, so CORS is limited to localhost origins.
 - The PAT and Helix credentials are never logged or committed.
+
+## Skill: requirements-to-ado-tasks
+A project skill in `.claude/skills/`. Claude reads the uploaded documents in full, crawls links through `POST /api/crawl`, designs tasks, previews with `POST /api/ado/work-items` (`dryRun`), and creates them only after the user confirms. The PAT stays server-side. When a new document type or layout is met, the skill appends a pattern entry to `reference/document-types.md` and logs the change in `SKILL.md`.

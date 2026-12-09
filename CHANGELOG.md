@@ -3,6 +3,8 @@
 Newest first. Update this file with every change (see [CLAUDE.md](CLAUDE.md)).
 
 ## 2026-12-09
+- **Skill `requirements-to-ado-tasks`** (`.claude/skills/`): reads uploaded documents line by line, crawls ADO/Helix links, designs tasks, previews and creates them in ADO after confirmation; extends its own `reference/document-types.md` when a new document type appears.
+- New endpoints `POST /api/crawl` (read an ADO work item / Helix ticket / link with saved credentials) and `POST /api/ado/work-items` (create work items from a list, with dry run).
 - Added project documentation: README, USER_GUIDE, ARCHITECTURE, API, CHANGELOG, CLAUDE.md.
 
 ## 2026-12-08
